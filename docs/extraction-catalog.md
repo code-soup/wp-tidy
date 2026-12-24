@@ -8,7 +8,7 @@
 ## Package rules
 
 1. **One tweak = one PHP class** under a logical group namespace. **WP naming:** `Word_Class_Name` in `class-word-class-name.php` (Composer classmap on `src/`).
-2. **Config:** `apply_filters( 'wp_tidy_config', $defaults )` — themes/plugins enable/disable modules and pass options.
+2. **Config:** `apply_filters( 'wp_tidy_config', $defaults )` — all `modules.*` toggles default **on**; themes/plugins turn modules off and pass nested options.
 3. **No HelloPublic-only behavior** in the package (no `public.com` hosts, no `hp/nmspc/v1`, no Public CPT rewrite lists, no custom redirect tables, no product REST routes).
 4. **Theme code stays** until explicitly requested: wire `wp-tidy` alongside existing `mods-wp` / `mods-plugins`; do **not** delete or gut theme classes as part of package work.
 
@@ -52,17 +52,27 @@ CodeSoup\Wp_Tidy\
 
 ## Group 1 — Security
 
-| Module ID | Class (sketch) | Behavior | Default |
-|-----------|----------------|----------|---------|
-| `security.block_author_enumeration` | `Security\Block_Author_Enumeration` | Logged-out `is_author` → 301 home | on |
-| `security.remove_rest_users` | `Security\Remove_Rest_User_Endpoints` | Hide `/wp/v2/users` for logged-out | on |
-| `security.block_rest_discovery` | `Security\Block_Rest_Route_Discovery` | 404 on `/wp-json/`, `/wp/v2`-style namespace indexes | on |
-| `security.block_rest_discovery_extra` | *(config only)* | Extra full route prefixes to 404, e.g. custom REST namespaces | `[]` |
-| `security.oembed_remove_author` | `Security\Remove_Oembed_Author_Data` | Strip author from oEmbed JSON | on |
-| `security.feed_anonymize_author` | `Security\Anonymize_Feed_Author` | Feed author → site name | on |
-| `security.login_generic_errors` | `Security\Sanitize_Login_Errors` | Uniform login error string | on |
-| `security.disable_user_sitemap` | `Security\Block_User_Sitemap_Provider` | No core users sitemap provider | on |
-| `security.disable_password_reset` | `Security\Disable_Password_Reset` | `allow_password_reset` false | **off** |
+| Module ID | Class (sketch) | Behavior | Plain English | Default |
+|-----------|----------------|----------|---------------|---------|
+| `security.block_author_enumeration` | `Security\Block_Author_Enumeration` | Logged-out `is_author` → 301 home | Redirects logged-out visitors from author archive URLs to the home page. | on |
+| `security.remove_rest_users` | `Security\Remove_Rest_User_Endpoints` | Hide `/wp/v2/users` for logged-out | Hides WordPress user endpoints in the REST API from logged-out visitors. | on |
+| `security.block_rest_discovery` | `Security\Block_Rest_Route_Discovery` | 404 on `/wp-json/`, `/wp/v2`-style namespace indexes | Returns 404 for public REST index URLs so API namespaces are harder to browse. | on |
+| `security.block_rest_discovery_extra` | *(config only)* | Extra full route prefixes to 404, e.g. custom REST namespaces | Extra REST path prefixes to block like discovery indexes (config: `security.rest_discovery_extra_routes`). | `[]` |
+| `security.oembed_remove_author` | `Security\Remove_Oembed_Author_Data` | Strip author from oEmbed JSON | Removes author fields from oEmbed JSON when your content is embedded elsewhere. | on |
+| `security.feed_anonymize_author` | `Security\Anonymize_Feed_Author` | Feed author → site name | Shows the site name instead of author names in RSS/Atom feed items. | on |
+| `security.login_generic_errors` | `Security\Sanitize_Login_Errors` | Uniform login error string | Shows one generic message on failed login instead of hinting which field was wrong. | on |
+| `security.disable_user_sitemap` | `Security\Block_User_Sitemap_Provider` | No core users sitemap provider | Stops WordPress core from listing user/author URLs in its XML sitemap. | on |
+| `security.disable_password_reset` | `Security\Disable_Password_Reset` | `allow_password_reset` false | Disables self-service “lost password” email reset for everyone. | on |
+
+**Config keys (not modules):**
+
+| Key | Default | Plain English |
+|-----|---------|---------------|
+| `security.rest_discovery_extra_routes` | `[]` | Additional REST URL prefixes to return 404 like discovery indexes. |
+| `security.login_error_message` | `'Invalid username or password.'` | Wording shown for any failed login when generic errors are enabled. |
+| `security.log_author_enumeration` | `false` | When true, logs blocked author-enumeration attempts. |
+
+**Risks:** Turn off `security.disable_password_reset` on sites that need email password recovery. `block_rest_discovery` and `remove_rest_users` can break integrations that rely on public REST discovery — scope overrides per site.
 
 **Theme filter example (extra namespace index only — route stays in theme):**
 
@@ -79,14 +89,20 @@ add_filter( 'wp_tidy_config', function ( array $c ) {
 
 ## Group 2 — Core
 
-| Module ID | Class | Behavior | Default |
-|-----------|-------|----------|---------|
-| `core.disable_xmlrpc` | `Core\Disable_Xml_Rpc` | Disable XML-RPC | on |
-| `core.disable_wp_sitemaps` | `Core\Disable_Core_Sitemaps` | `wp_sitemaps_enabled` false | off |
-| `core.enable_svg_upload` | `Core\Enable_Svg_Upload` | MIME + filetype + JS preview fix | off |
-| `core.slug_underscores_to_dashes` | `Core\Slug_Underscores_To_Dashes` | `sanitize_title` dashed context | on |
-| `core.jpeg_quality` | `Core\Jpeg_Quality` | Set JPEG/editor quality | off (`quality` => 100) |
-| `core.classic_widgets` | `Core\Classic_Widgets` | `use_widgets_block_editor` + `gutenberg_use_widgets_block_editor` false | **off** |
+| Module ID | Class | Behavior | Plain English | Default |
+|-----------|-------|----------|---------------|---------|
+| `core.disable_xmlrpc` | `Core\Disable_Xml_Rpc` | Disable XML-RPC | Turns off the legacy XML-RPC endpoint. | on |
+| `core.disable_wp_sitemaps` | `Core\Disable_Core_Sitemaps` | `wp_sitemaps_enabled` false | Disables WordPress core XML sitemaps (use an SEO plugin if you need sitemaps). | on |
+| `core.enable_svg_upload` | `Core\Enable_Svg_Upload` | MIME + filetype + JS preview fix | Allows SVG uploads in the Media Library with basic checks. | on |
+| `core.slug_underscores_to_dashes` | `Core\Slug_Underscores_To_Dashes` | `sanitize_title` dashed context | Uses hyphens instead of underscores in auto-generated post slugs. | on |
+| `core.jpeg_quality` | `Core\Jpeg_Quality` | Set JPEG/editor quality | Applies `core.jpeg_quality` when WordPress saves JPEG images. | on |
+| `core.classic_widgets` | `Core\Classic_Widgets` | `use_widgets_block_editor` + `gutenberg_use_widgets_block_editor` false | Uses the classic widgets admin instead of the block widgets editor. | on |
+
+| Key | Default | Plain English |
+|-----|---------|---------------|
+| `core.jpeg_quality` | `100` | JPEG compression level (0–100) used when the `core.jpeg_quality` module is on. |
+
+**Risks:** Disable `core.disable_wp_sitemaps` if you rely on core sitemaps without Yoast or similar. SVG upload increases XSS risk if untrusted users can upload — restrict caps. Lower JPEG quality saves space but reduces image fidelity.
 
 ---
 
@@ -94,20 +110,26 @@ add_filter( 'wp_tidy_config', function ( array $c ) {
 
 ## Group 3 — Cleanup
 
-| Module ID | Class | Behavior | Default |
-|-----------|-------|----------|---------|
-| `cleanup.wp_head` | `Cleanup\Remove_Wp_Head_Noise` | generator, RSD, wlwmanifest, shortlink, REST link, adjacent links, etc. | on |
-| `cleanup.disable_emojis` | `Cleanup\Disable_Emojis` | Emoji scripts/styles/TinyMCE, `wp_enqueue_emoji_styles`, embed head script | on |
-| `cleanup.dequeue_jquery_logged_out` | `Cleanup\Dequeue_Jquery_Logged_Out` | Dequeue jQuery for guests | off |
-| `cleanup.dequeue_block_styles` | `Cleanup\Dequeue_Block_Library_Styles` | block library / global-styles handles | on |
-| `cleanup.disable_global_styles` | `Cleanup\Disable_Global_Styles` | Global styles + SVG filters hooks | on |
-| `cleanup.disable_feeds` | `Cleanup\Disable_Feeds` | Feeds → 404; strip feed rewrites | off |
-| `cleanup.remove_rel_canonical` | `Cleanup\Remove_Rel_Canonical` | Remove core `rel_canonical` from head | off |
-| `cleanup.disable_oembed_routes` | `Cleanup\Disable_Oembed_Routes` | oEmbed REST route + discovery off | on |
-| `cleanup.print_styles_strip` | `Cleanup\Strip_Print_Styles_Handles` | Remove handles from `print_styles_array` | off (`handles` => []) |
-| `cleanup.dequeue_dashicons_guests` | `Cleanup\Dequeue_Dashicons_Guests` | Dequeue `dashicons` for logged-out visitors | **off** |
-| `cleanup.deregister_wp_embed` | `Cleanup\Deregister_Wp_Embed` | `wp_deregister_script( 'wp-embed' )` on front | **off** |
-| `cleanup.disable_speculation_rules` | `Cleanup\Disable_Speculation_Rules` | `wp_speculation_rules_configuration` → null | **off** |
+| Module ID | Class | Behavior | Plain English | Default |
+|-----------|-------|----------|---------------|---------|
+| `cleanup.wp_head` | `Cleanup\Remove_Wp_Head_Noise` | generator, RSD, wlwmanifest, shortlink, REST link, adjacent links, etc. | Strips generator, RSD, shortlink, and similar tags from HTML `<head>`. | on |
+| `cleanup.disable_emojis` | `Cleanup\Disable_Emojis` | Emoji scripts/styles/TinyMCE, `wp_enqueue_emoji_styles`, embed head script | Stops loading emoji scripts, styles, and TinyMCE emoji support on the front end. | on |
+| `cleanup.dequeue_jquery_logged_out` | `Cleanup\Dequeue_Jquery_Logged_Out` | Dequeue jQuery for guests | Does not load jQuery for visitors who are not logged in. | on |
+| `cleanup.dequeue_block_styles` | `Cleanup\Dequeue_Block_Library_Styles` | block library / global-styles handles | Removes default block library CSS on the front end. | on |
+| `cleanup.disable_global_styles` | `Cleanup\Disable_Global_Styles` | Global styles + SVG filters hooks | Turns off theme.json global styles output on the front end. | on |
+| `cleanup.disable_feeds` | `Cleanup\Disable_Feeds` | Feeds → 404; strip feed rewrites | Turns off RSS/Atom feeds so feed URLs return 404. | on |
+| `cleanup.remove_rel_canonical` | `Cleanup\Remove_Rel_Canonical` | Remove core `rel_canonical` from head | Removes WordPress’s default `rel="canonical"` link from the page head. | on |
+| `cleanup.disable_oembed_routes` | `Cleanup\Disable_Oembed_Routes` | oEmbed REST route + discovery off | Disables oEmbed REST routes and related discovery tags. | on |
+| `cleanup.print_styles_strip` | `Cleanup\Strip_Print_Styles_Handles` | Remove handles from `print_styles_array` | Removes listed style handles from WordPress “print styles” output. | on |
+| `cleanup.dequeue_dashicons_guests` | `Cleanup\Dequeue_Dashicons_Guests` | Dequeue `dashicons` for logged-out visitors | Stops loading the Dashicons icon font for logged-out visitors. | on |
+| `cleanup.deregister_wp_embed` | `Cleanup\Deregister_Wp_Embed` | `wp_deregister_script( 'wp-embed' )` on front | Unloads the `wp-embed` script used for inline embeds on the front end. | on |
+| `cleanup.disable_speculation_rules` | `Cleanup\Disable_Speculation_Rules` | `wp_speculation_rules_configuration` → null | Disables browser speculation-rules prefetch hints WordPress may inject. | on |
+
+| Key | Default | Plain English |
+|-----|---------|---------------|
+| `cleanup.print_styles_handles` | four core-related handles | Style handle names stripped when `cleanup.print_styles_strip` is on. |
+
+**Risks:** Disable `cleanup.disable_feeds` if subscribers or integrations need RSS/Atom. `dequeue_jquery_logged_out` breaks front-end scripts that depend on jQuery for guests. `remove_rel_canonical` only makes sense when another plugin outputs canonical URLs. `dequeue_block_styles` / `disable_global_styles` can unstyle block content until the theme replaces CSS.
 
 **Not in package:** `cleanup.rewrite_rules` (Public CL-08 list), `cleanup.body_class` (CL-07).
 
@@ -117,20 +139,20 @@ add_filter( 'wp_tidy_config', function ( array $c ) {
 
 ## Group 4 — Login
 
-| Module ID | Class | Behavior | Default |
-|-----------|-------|----------|---------|
-| `login.remove_footer_links` | `Login\Remove_Footer_Links` | Privacy, lost password, back-to-blog, separators | on |
-| `login.custom_logo` | `Login\Custom_Logo_From_File` | Only registers if `login.logo_path` is non-empty | off |
+| Module ID | Class | Behavior | Plain English | Default |
+|-----------|-------|----------|---------------|---------|
+| `login.remove_footer_links` | `Login\Remove_Footer_Links` | Privacy, lost password, back-to-blog, separators | Hides privacy, lost password, and “back to blog” links on the login screen. | on |
+| `login.custom_logo` | `Login\Custom_Logo_From_File` | Only registers if `login.logo_path` is non-empty | Shows a custom login logo when `login.logo_path` points to a readable file (otherwise no-op). | on |
 
 <a id="login-logo-config"></a>
 
 ### Login logo config (replaces theme L-01)
 
-| Key | Type | Description |
-|-----|------|-------------|
-| `login.logo_path` | string | **Absolute** filesystem path to logo file (SVG, PNG, etc.). Must be readable. |
-| `login.logo_link_url` | string\|null | Logo link href; `null` → `home_url()` |
-| `login.logo_link_title` | string\|null | Logo `title` / accessibility; `null` → site name |
+| Key | Type | Plain English |
+|-----|------|---------------|
+| `login.logo_path` | string | Absolute filesystem path to the login logo image; must be readable. |
+| `login.logo_link_url` | string\|null | URL the login logo links to; `null` uses the site home URL. |
+| `login.logo_link_title` | string\|null | Accessible title for the logo link; `null` uses the site name. |
 
 ```php
 add_filter( 'wp_tidy_config', function ( array $c ) {
@@ -154,11 +176,11 @@ Third-party cleanups live under `src/plugin-mods/`, not in core Security/Cleanup
 
 ### Yoast SEO
 
-| Module ID | Class | Behavior | Default |
-|-----------|-------|----------|---------|
-| `plugin_mods.yoast.hide_version` | `Plugin_Mods\Yoast\Hide_Version` | `wpseo_hide_version` | off |
-| `plugin_mods.yoast.disable_debug_markers` | `Plugin_Mods\Yoast\Disable_Debug_Markers` | `wpseo_debug_markers` false | off |
-| `plugin_mods.yoast.disable_json_ld` | `Plugin_Mods\Yoast\Disable_Json_Ld` | `wpseo_json_ld_output` false | off |
+| Module ID | Class | Behavior | Plain English | Default |
+|-----------|-------|----------|---------------|---------|
+| `plugin_mods.yoast.hide_version` | `Plugin_Mods\Yoast\Hide_Version` | `wpseo_hide_version` | Hides Yoast SEO version output in HTML. | on |
+| `plugin_mods.yoast.disable_debug_markers` | `Plugin_Mods\Yoast\Disable_Debug_Markers` | `wpseo_debug_markers` false | Removes Yoast HTML comment markers around SEO output. | on |
+| `plugin_mods.yoast.disable_json_ld` | `Plugin_Mods\Yoast\Disable_Json_Ld` | `wpseo_json_ld_output` false | Stops Yoast from printing JSON-LD structured data. | on |
 
 **Theme-only:** sitemap `public.com` host, canonical/OG URL rewrites, custom learn sitemaps (`seo-analysis.php`).
 
@@ -166,15 +188,15 @@ Third-party cleanups live under `src/plugin-mods/`, not in core Security/Cleanup
 
 ### Formidable Forms
 
-| Module ID | Class | Behavior | Default |
-|-----------|-------|----------|---------|
-| `plugin_mods.formidable.dequeue_front_styles` | `Plugin_Mods\Formidable\Dequeue_Front_Styles` | Dequeue default `formidable` CSS (and other `style_handles`) | off |
+| Module ID | Class | Behavior | Plain English | Default |
+|-----------|-------|----------|---------------|---------|
+| `plugin_mods.formidable.dequeue_front_styles` | `Plugin_Mods\Formidable\Dequeue_Front_Styles` | Dequeue default `formidable` CSS (and other `style_handles`) | Removes Formidable’s default front-end CSS so the theme styles forms. | on |
 
-| Config key | Default |
-|------------|---------|
-| `plugin_mods.formidable.style_handles` | `formidable` |
-| `plugin_mods.formidable.dequeue_priority` | `1001` |
-| `plugin_mods.formidable.dequeue_mode` | `always` (`always` \| `when_no_form_on_page`) |
+| Config key | Default | Plain English |
+|------------|---------|---------------|
+| `plugin_mods.formidable.style_handles` | `formidable` | CSS handles to dequeue when the module is on. |
+| `plugin_mods.formidable.dequeue_priority` | `1001` | Hook priority for Formidable style dequeue. |
+| `plugin_mods.formidable.dequeue_mode` | `always` (`always` \| `when_no_form_on_page`) | Dequeue always or only when no Formidable form is on the page. |
 
 **Theme-only:** `public-urls.php`, Braze waitlist, ACF form picker SQL.
 
@@ -182,42 +204,42 @@ Third-party cleanups live under `src/plugin-mods/`, not in core Security/Cleanup
 
 ### Ninja Tables
 
-| Module ID | Class | Behavior | Default |
-|-----------|-------|----------|---------|
-| `plugin_mods.ninja_tables.dequeue_assets` | `Plugin_Mods\Ninja_Tables\Dequeue_Assets` | Dequeue/deregister Footable + builder styles | off |
-| `plugin_mods.ninja_tables.disable_default_styling` | `Plugin_Mods\Ninja_Tables\Disable_Default_Styling` | Clear `default_styling_library` / `default_table_style` | off |
+| Module ID | Class | Behavior | Plain English | Default |
+|-----------|-------|----------|---------------|---------|
+| `plugin_mods.ninja_tables.dequeue_assets` | `Plugin_Mods\Ninja_Tables\Dequeue_Assets` | Dequeue/deregister Footable + builder styles | Dequeues Ninja Tables Footable and builder styles (per handles). | on |
+| `plugin_mods.ninja_tables.disable_default_styling` | `Plugin_Mods\Ninja_Tables\Disable_Default_Styling` | Clear `default_styling_library` / `default_table_style` | Clears Ninja Tables’ bundled default styling options. | on |
 
-| Config key | Default |
-|------------|---------|
-| `plugin_mods.ninja_tables.style_handles` | `footable_styles-css`, `ninja_table_builder_style-css` |
-| `plugin_mods.ninja_tables.dequeue_priority` | `100` |
+| Config key | Default | Plain English |
+|------------|---------|---------------|
+| `plugin_mods.ninja_tables.style_handles` | `footable_styles-css`, `ninja_table_builder_style-css` | Style handles to dequeue/deregister. |
+| `plugin_mods.ninja_tables.dequeue_priority` | `100` | Hook priority for asset dequeue. |
 
 <a id="plugin-mods-ninja-forms"></a>
 
 ### Ninja Forms
 
-| Module ID | Class | Behavior | Default |
-|-----------|-------|----------|---------|
-| `plugin_mods.ninja_forms.dequeue_assets` | `Plugin_Mods\Ninja_Forms\Dequeue_Assets` | Dequeue configured style/script handles | off |
+| Module ID | Class | Behavior | Plain English | Default |
+|-----------|-------|----------|---------------|---------|
+| `plugin_mods.ninja_forms.dequeue_assets` | `Plugin_Mods\Ninja_Forms\Dequeue_Assets` | Dequeue configured style/script handles | Dequeues configured Ninja Forms CSS/JS handles on the front end. | on |
 
-| Config key | Default |
-|------------|---------|
-| `plugin_mods.ninja_forms.style_handles` | `[]` (set per site, e.g. `display-structure`, `nf-display`) |
-| `plugin_mods.ninja_forms.script_handles` | `[]` |
-| `plugin_mods.ninja_forms.dequeue_priority` | `100` |
+| Config key | Default | Plain English |
+|------------|---------|---------------|
+| `plugin_mods.ninja_forms.style_handles` | `[]` (set per site, e.g. `display-structure`, `nf-display`) | CSS handles to dequeue (set per site). |
+| `plugin_mods.ninja_forms.script_handles` | `[]` | JS handles to dequeue (set per site). |
+| `plugin_mods.ninja_forms.dequeue_priority` | `100` | Hook priority for asset dequeue. |
 
 <a id="plugin-mods-action-scheduler"></a>
 
 ### Action Scheduler
 
-| Module ID | Class | Behavior | Default |
-|-----------|-------|----------|---------|
-| `plugin_mods.action_scheduler.cleanup` | `Plugin_Mods\Action_Scheduler\Action_Scheduler_Cleanup` | Daily job: delete complete/failed/canceled actions older than retention; prune orphaned logs/claims | off |
+| Module ID | Class | Behavior | Plain English | Default |
+|-----------|-------|----------|---------------|---------|
+| `plugin_mods.action_scheduler.cleanup` | `Plugin_Mods\Action_Scheduler\Action_Scheduler_Cleanup` | Daily job: delete complete/failed/canceled actions older than retention; prune orphaned logs/claims | Runs a daily purge of old completed Action Scheduler actions and orphan data. | on |
 
-| Config key | Default | Notes |
-|------------|---------|--------|
-| `plugin_mods.action_scheduler.retention_days` | `7` | Match theme `Action_Scheduler_Cleanup::RETENTION_DAYS` |
-| `plugin_mods.action_scheduler.hook` | `wp_tidy_action_scheduler_cleanup` | Recurring AS hook name (`wp-tidy` group) |
+| Config key | Default | Plain English |
+|------------|---------|---------------|
+| `plugin_mods.action_scheduler.retention_days` | `7` | Delete actions older than this many days. |
+| `plugin_mods.action_scheduler.hook` | `wp_tidy_action_scheduler_cleanup` | Recurring Action Scheduler hook name for the cleanup job. |
 
 Ported from HelloPublic `class-action-scheduler-cleanup.php`. **Theme-only:** `Action_Scheduler_Logger`, AS admin menu filter, vendored AS bootstrap path.
 
@@ -231,7 +253,7 @@ Generic storefront UI clutter only. Ported from FZWL `includes/plugin-mods/wooco
 
 **Related (not WooCommerce plugin mods):** dequeue `wc-blocks-style` via `cleanup.dequeue_block_styles` (same overlap as HelloPublic `Theme_Cleanup`).
 
-WooCommerce plugin mods default **off** except `disable_marketplace_suggestions` (**on** — admin-only, no storefront impact). Themes opt in to performance and layout tweaks explicitly.
+All WooCommerce plugin modules default **on** (same as every `modules.*` toggle). Themes should turn off layout, shipping, and asset tweaks on sites that need default WooCommerce behavior or do not run WooCommerce. Risk sections below describe when to disable each module.
 
 <a id="plugin-mods-woocommerce-disable-default-styles"></a>
 
@@ -243,7 +265,7 @@ WooCommerce plugin mods default **off** except `disable_marketplace_suggestions`
 | **What it does** | Stops WooCommerce from registering its bundled storefront CSS (general, layout, smallscreen, etc.) so the theme supplies styles. |
 | **Hooks / filters** | `woocommerce_enqueue_styles` → empty array (`__return_empty_array`) |
 | **Config keys** | None beyond the module toggle |
-| **Module default** | **off** |
+| **Module default** | **on** |
 | **Risks / when NOT to enable** | Product, cart, checkout, and account pages will look unstyled unless the theme (or another layer) replaces WC CSS. Do not enable on sites that rely on default WooCommerce styling or block-checkout-only setups without equivalent rules. |
 | **Source** | FZWL `shop/class-general-settings.php` — `register_hooks()` filter on `woocommerce_enqueue_styles` |
 
@@ -257,7 +279,7 @@ WooCommerce plugin mods default **off** except `disable_marketplace_suggestions`
 | **What it does** | On single product pages, removes selected default template callbacks (sale badge, star rating, SKU/categories meta) so the theme can render its own layout. |
 | **Hooks / filters** | `wp` (priority 20): `remove_action()` on `woocommerce_before_single_product_summary` / `woocommerce_single_product_summary` when `is_product()` |
 | **Config keys** | `plugin_mods.woocommerce.single_summary_remove` — list of piece IDs: `sale_flash`, `rating`, `meta` (default: all three) |
-| **Module default** | **off** |
+| **Module default** | **on** |
 | **Risks / when NOT to enable** | Hides core WC elements visitors may expect (reviews link via meta, sale badge, ratings). Only enable when the theme reimplements those elements or deliberately omits them. Invalid piece IDs in the list are ignored. |
 | **Source** | FZWL `product/class-product-display.php` — `remove_default_actions()` |
 
@@ -279,7 +301,7 @@ Piece → callback map (for config values):
 | **What it does** | Removes selected tabs from the single-product tabbed area (description remains unless its key is listed). |
 | **Hooks / filters** | `woocommerce_product_tabs` (priority 98) — `unset()` configured tab keys |
 | **Config keys** | `plugin_mods.woocommerce.product_tabs_remove` — tab array keys (default: `reviews`, `shipping`, `additional_information`) |
-| **Module default** | **off** |
+| **Module default** | **on** |
 | **Risks / when NOT to enable** | Drops reviews, shipping info, or attributes for all products. Custom tabs added by other plugins use their own keys — only listed keys are removed. Sites that depend on core reviews or attribute tables should not enable without theme replacements. |
 | **Source** | FZWL `product/class-product-display.php` — `customize_product_tabs()` |
 
@@ -293,7 +315,7 @@ Piece → callback map (for config values):
 | **What it does** | On the cart page, unhooks cross-sells and the default cart totals block from `woocommerce_cart_collaterals` (for custom cart templates that render totals elsewhere). |
 | **Hooks / filters** | `wp` (priority 20) when `is_cart()`: `remove_action( 'woocommerce_cart_collaterals', … )` for `woocommerce_cross_sell_display` (10) and `woocommerce_cart_totals` (10) |
 | **Config keys** | None beyond the module toggle |
-| **Module default** | **off** |
+| **Module default** | **on** |
 | **Risks / when NOT to enable** | Default cart templates lose sidebar cross-sells and the standard totals markup unless the theme outputs equivalents. Do not enable on stock WooCommerce cart layouts. |
 | **Source** | FZWL `shop/class-general-settings.php` — `remove_cart_collaterals()` |
 
@@ -307,7 +329,7 @@ Piece → callback map (for config values):
 | **What it does** | At checkout, when any shipping rate ID contains the configured free-shipping substring, removes rates whose IDs match any configured paid substring (default: hide `flat_rate` when `free_shipping` is available). |
 | **Hooks / filters** | `woocommerce_package_rates` (priority 10, 2 args) |
 | **Config keys** | `plugin_mods.woocommerce.free_shipping_rate_id_contains` (default: `free_shipping`); `plugin_mods.woocommerce.paid_shipping_rate_id_contains[]` (default: `flat_rate`) — substring match on rate array keys, not labels |
-| **Module default** | **off** |
+| **Module default** | **on** |
 | **Risks / when NOT to enable** | Customers cannot pick paid shipping when free shipping qualifies, including local pickup or express if their rate IDs match `paid_shipping_rate_id_contains`. Tune substrings per zone/method naming. Multiple paid methods matching the list are all removed. Does not affect admin or non-checkout contexts. |
 | **Source** | FZWL `shop/class-shipping-rules.php` — `hide_shipping_when_free_available()` |
 
@@ -321,7 +343,7 @@ Piece → callback map (for config values):
 | **What it does** | On non-store front-end routes, dequeues configured WooCommerce CSS/JS handles. Skips shop, cart, checkout, account, and pages with listed shortcodes or `woocommerce/*` blocks. |
 | **Hooks / filters** | `wp_enqueue_scripts` (priority `plugin_mods.woocommerce.dequeue_off_shop_priority`, default `99`) |
 | **Config keys** | `dequeue_off_shop_priority` (default `99`); `dequeue_off_shop_respect_shortcodes` (default `true`); `dequeue_off_shop_respect_blocks` (default `true`); `dequeue_off_shop_block_namespace` (default `woocommerce/`); `dequeue_off_shop_shortcode_tags` (default `[]` → built-in WC shortcode list); `dequeue_off_shop_style_handles` / `dequeue_off_shop_script_handles` (default `[]` → package built-in handle lists); `dequeue_off_shop_keep_cart_fragments` (default `false`); `dequeue_off_shop_keep_script_handles` (default `wc-cart-fragments`, used when keep flag is `true`) |
-| **Module default** | **off** |
+| **Module default** | **on** |
 | **Risks / when NOT to enable** | Breaks mini-cart or add-to-cart on content pages unless `dequeue_off_shop_keep_cart_fragments` is `true` or shortcode/block detection covers those pages. Verify product grids in page builders and non-standard templates. |
 | **Source** | Agency debloat patterns; WC cart fragments guidance ([Woo developer blog](https://developer.woocommerce.com/2023/06/16/best-practices-for-the-use-of-the-cart-fragments-api/)) |
 
@@ -349,7 +371,7 @@ Piece → callback map (for config values):
 | **What it does** | Removes the Marketing top-level admin menu; keeps Coupons under **WooCommerce** via coupon post-type `show_in_menu`. Does **not** set `woocommerce_admin_disabled`. |
 | **Hooks / filters** | `admin_menu` (999): `remove_menu_page( 'woocommerce-marketing' )`; `woocommerce_register_post_type_shop_coupon` (20): `show_in_menu` → `woocommerce` |
 | **Config keys** | None beyond the module toggle |
-| **Module default** | **off** |
+| **Module default** | **on** |
 | **Risks / when NOT to enable** | Staff workflows that use Marketing hub features (campaigns, built-in integrations tied to that screen). WooPayments / Google Listings still need WC Admin — this module only removes the Marketing menu page. |
 | **Source** | Community admin cleanup snippets (Rocksolid-style); WC 11.1+ menu structure |
 
@@ -363,7 +385,7 @@ Piece → callback map (for config values):
 | **What it does** | Returns `null` from `woocommerce_get_script_data` for `wc-cart-fragments` outside configured route contexts so the fragment script does not AJAX-refresh the cart on content pages. |
 | **Hooks / filters** | `woocommerce_get_script_data` (10, 2 args) |
 | **Config keys** | `plugin_mods.woocommerce.cart_fragments_allowed_on` — list of contexts: `shop`, `product`, `cart`, `checkout`, `account`, `woocommerce` (default: shop, product, cart, checkout, account) |
-| **Module default** | **off** |
+| **Module default** | **on** |
 | **Risks / when NOT to enable** | Header mini-cart on blog/content pages stops live-updating unless those routes are added to `cart_fragments_allowed_on` or the theme does not rely on fragments. Pair with `dequeue_assets_off_shop` keep-list when both are enabled. |
 | **Source** | [Woo cart fragments best practices](https://developer.woocommerce.com/2023/06/16/best-practices-for-the-use-of-the-cart-fragments-api/) |
 
@@ -377,7 +399,7 @@ Piece → callback map (for config values):
 | **What it does** | Disables WooCommerce core Brands feature (WC 9.6+) when the site does not use brand taxonomy. |
 | **Hooks / filters** | `woocommerce_feature_brands_enabled` → false; `woocommerce_should_load_brands_styles` → false; `pre_option_wc_feature_woocommerce_brands_enabled` → `no` |
 | **Config keys** | None beyond the module toggle |
-| **Module default** | **off** |
+| **Module default** | **on** |
 | **Risks / when NOT to enable** | Only enable when brand taxonomy is unused. If brands were previously public or URLs changed when switching from a brands plugin, **flush permalinks** after enabling. Sites actively using core Brands should leave this off. |
 | **Source** | [WC Brands 9.6 update](https://developer.woocommerce.com/2025/01/17/enabling-brands-update-for-woocommerce-9-6/) |
 
@@ -385,9 +407,9 @@ Piece → callback map (for config values):
 
 ### Gravity Forms
 
-| Module ID | Class | Behavior | Default |
-|-----------|-------|----------|---------|
-| `plugin_mods.gravity_forms.disable_css` | `Plugin_Mods\Gravity_Forms\Disable_Css` | `gform_disable_css` true | off |
+| Module ID | Class | Behavior | Plain English | Default |
+|-----------|-------|----------|---------------|---------|
+| `plugin_mods.gravity_forms.disable_css` | `Plugin_Mods\Gravity_Forms\Disable_Css` | `gform_disable_css` true | Sets Gravity Forms to not load its default form CSS. | on |
 
 **Source:** FZWL theme one-liner pattern; theme supplies form CSS.
 
@@ -412,14 +434,14 @@ add_filter( 'wp_tidy_config', function ( array $c ) {
 
 ### Generic plugin dequeues
 
-| Module ID | Class | Behavior | Default |
-|-----------|-------|----------|---------|
-| `plugin_mods.dequeue_styles` | `Plugin_Mods\Dequeue_Plugin_Styles` | Arbitrary `wp_dequeue_style` handles | off |
+| Module ID | Class | Behavior | Plain English | Default |
+|-----------|-------|----------|---------------|---------|
+| `plugin_mods.dequeue_styles` | `Plugin_Mods\Dequeue_Plugin_Styles` | Arbitrary `wp_dequeue_style` handles | Dequeues style handles you list under `plugin_mods.dequeue_styles.handles`. | on |
 
-| Config key | Default |
-|------------|---------|
-| `plugin_mods.dequeue_styles.handles` | `[]` |
-| `plugin_mods.dequeue_styles.priority` | `100` |
+| Config key | Default | Plain English |
+|------------|---------|---------------|
+| `plugin_mods.dequeue_styles.handles` | `[]` | Plugin style handles to dequeue when the module is on. |
+| `plugin_mods.dequeue_styles.priority` | `100` | Hook priority for generic style dequeue. |
 
 **HelloPublic example filter:**
 
@@ -459,7 +481,7 @@ add_filter( 'wp_tidy_config', function ( array $c ) {
 - [ ] `composer require code-soup/wp-tidy`
 - [ ] `\CodeSoup\Wp_Tidy\Plugin::init()` from `functions.php` or `includes/index.php`
 - [ ] Register `wp_tidy_config` **before** `Plugin::init()` — see [README: Overriding defaults](../README.md#overriding-defaults) and [Complete config reference](../README.md#complete-wp_tidy_config-reference)
-- [ ] Enable modules and set nested keys (`login.logo_path`, `plugin_mods.*`, `security.rest_discovery_extra_routes`, etc.) via the filter; do not edit vendor defaults
+- [ ] Turn **off** modules you do not want (defaults are all on) and set nested keys (`login.logo_path`, `plugin_mods.*`, `security.rest_discovery_extra_routes`, etc.) via the filter; do not edit vendor defaults
 - [ ] **When you ask:** dedupe theme by removing overlaps from security/cleanup/core/login/AS classes (not before)
 - [ ] Keep theme-only behavior for CL-08, C-01, C-07, CL-09, CL-12, branding, Yoast URL fixes, Formidable Braze, etc.
 
