@@ -43,7 +43,7 @@ CodeSoup\Wp_Tidy\
   contract/interface-tweak-interface.php
   security/   core/   cleanup/   login/     # class-*.php per tweak
   plugin-mods/
-    yoast/ formidable/ ninja-tables/ ninja-forms/ action-scheduler/ woocommerce/
+    yoast/ formidable/ ninja-tables/ ninja-forms/ action-scheduler/ woocommerce/ gravity-forms/
 ```
 
 ---
@@ -86,6 +86,7 @@ add_filter( 'wp_tidy_config', function ( array $c ) {
 | `core.enable_svg_upload` | `Core\Enable_Svg_Upload` | MIME + filetype + JS preview fix | off |
 | `core.slug_underscores_to_dashes` | `Core\Slug_Underscores_To_Dashes` | `sanitize_title` dashed context | on |
 | `core.jpeg_quality` | `Core\Jpeg_Quality` | Set JPEG/editor quality | off (`quality` => 100) |
+| `core.classic_widgets` | `Core\Classic_Widgets` | `use_widgets_block_editor` + `gutenberg_use_widgets_block_editor` false | **off** |
 
 ---
 
@@ -96,7 +97,7 @@ add_filter( 'wp_tidy_config', function ( array $c ) {
 | Module ID | Class | Behavior | Default |
 |-----------|-------|----------|---------|
 | `cleanup.wp_head` | `Cleanup\Remove_Wp_Head_Noise` | generator, RSD, wlwmanifest, shortlink, REST link, adjacent links, etc. | on |
-| `cleanup.disable_emojis` | `Cleanup\Disable_Emojis` | Emoji scripts/styles/TinyMCE | on |
+| `cleanup.disable_emojis` | `Cleanup\Disable_Emojis` | Emoji scripts/styles/TinyMCE, `wp_enqueue_emoji_styles`, embed head script | on |
 | `cleanup.dequeue_jquery_logged_out` | `Cleanup\Dequeue_Jquery_Logged_Out` | Dequeue jQuery for guests | off |
 | `cleanup.dequeue_block_styles` | `Cleanup\Dequeue_Block_Library_Styles` | block library / global-styles handles | on |
 | `cleanup.disable_global_styles` | `Cleanup\Disable_Global_Styles` | Global styles + SVG filters hooks | on |
@@ -104,6 +105,9 @@ add_filter( 'wp_tidy_config', function ( array $c ) {
 | `cleanup.remove_rel_canonical` | `Cleanup\Remove_Rel_Canonical` | Remove core `rel_canonical` from head | off |
 | `cleanup.disable_oembed_routes` | `Cleanup\Disable_Oembed_Routes` | oEmbed REST route + discovery off | on |
 | `cleanup.print_styles_strip` | `Cleanup\Strip_Print_Styles_Handles` | Remove handles from `print_styles_array` | off (`handles` => []) |
+| `cleanup.dequeue_dashicons_guests` | `Cleanup\Dequeue_Dashicons_Guests` | Dequeue `dashicons` for logged-out visitors | **off** |
+| `cleanup.deregister_wp_embed` | `Cleanup\Deregister_Wp_Embed` | `wp_deregister_script( 'wp-embed' )` on front | **off** |
+| `cleanup.disable_speculation_rules` | `Cleanup\Disable_Speculation_Rules` | `wp_speculation_rules_configuration` → null | **off** |
 
 **Not in package:** `cleanup.rewrite_rules` (Public CL-08 list), `cleanup.body_class` (CL-07).
 
@@ -227,7 +231,7 @@ Generic storefront UI clutter only. Ported from FZWL `includes/plugin-mods/wooco
 
 **Related (not WooCommerce plugin mods):** dequeue `wc-blocks-style` via `cleanup.dequeue_block_styles` (same overlap as HelloPublic `Theme_Cleanup`).
 
-All five modules default **off** (`modules[…]` toggle `false`) so themes opt in explicitly.
+WooCommerce plugin mods default **off** except `disable_marketplace_suggestions` (**on** — admin-only, no storefront impact). Themes opt in to performance and layout tweaks explicitly.
 
 <a id="plugin-mods-woocommerce-disable-default-styles"></a>
 
@@ -306,6 +310,86 @@ Piece → callback map (for config values):
 | **Module default** | **off** |
 | **Risks / when NOT to enable** | Customers cannot pick paid shipping when free shipping qualifies, including local pickup or express if their rate IDs match `paid_shipping_rate_id_contains`. Tune substrings per zone/method naming. Multiple paid methods matching the list are all removed. Does not affect admin or non-checkout contexts. |
 | **Source** | FZWL `shop/class-shipping-rules.php` — `hide_shipping_when_free_available()` |
+
+<a id="plugin-mods-woocommerce-dequeue-assets-off-shop"></a>
+
+#### `plugin_mods.woocommerce.dequeue_assets_off_shop`
+
+| | |
+|--|--|
+| **Class** | `Plugin_Mods\WooCommerce\Dequeue_Assets_Off_Shop` |
+| **What it does** | On non-store front-end routes, dequeues configured WooCommerce CSS/JS handles. Skips shop, cart, checkout, account, and pages with listed shortcodes or `woocommerce/*` blocks. |
+| **Hooks / filters** | `wp_enqueue_scripts` (priority `plugin_mods.woocommerce.dequeue_off_shop_priority`, default `99`) |
+| **Config keys** | `dequeue_off_shop_priority` (default `99`); `dequeue_off_shop_respect_shortcodes` (default `true`); `dequeue_off_shop_respect_blocks` (default `true`); `dequeue_off_shop_block_namespace` (default `woocommerce/`); `dequeue_off_shop_shortcode_tags` (default `[]` → built-in WC shortcode list); `dequeue_off_shop_style_handles` / `dequeue_off_shop_script_handles` (default `[]` → package built-in handle lists); `dequeue_off_shop_keep_cart_fragments` (default `false`); `dequeue_off_shop_keep_script_handles` (default `wc-cart-fragments`, used when keep flag is `true`) |
+| **Module default** | **off** |
+| **Risks / when NOT to enable** | Breaks mini-cart or add-to-cart on content pages unless `dequeue_off_shop_keep_cart_fragments` is `true` or shortcode/block detection covers those pages. Verify product grids in page builders and non-standard templates. |
+| **Source** | Agency debloat patterns; WC cart fragments guidance ([Woo developer blog](https://developer.woocommerce.com/2023/06/16/best-practices-for-the-use-of-the-cart-fragments-api/)) |
+
+<a id="plugin-mods-woocommerce-disable-marketplace-suggestions"></a>
+
+#### `plugin_mods.woocommerce.disable_marketplace_suggestions`
+
+| | |
+|--|--|
+| **Class** | `Plugin_Mods\WooCommerce\Disable_Marketplace_Suggestions` |
+| **What it does** | Disables WooCommerce admin marketplace extension suggestions. |
+| **Hooks / filters** | `woocommerce_allow_marketplace_suggestions` → false |
+| **Config keys** | None beyond the module toggle |
+| **Module default** | **on** (admin-only) |
+| **Risks / when NOT to enable** | None for storefront; teams that want in-dashboard extension promos can set the module to `false`. |
+| **Source** | [WooCommerce developer docs](https://developer.woocommerce.com/docs/code-snippets/disabling_marketplace_suggestions_programmatically/) |
+
+<a id="plugin-mods-woocommerce-trim-admin-marketing-menu"></a>
+
+#### `plugin_mods.woocommerce.trim_admin_marketing_menu`
+
+| | |
+|--|--|
+| **Class** | `Plugin_Mods\WooCommerce\Trim_Admin_Marketing_Menu` |
+| **What it does** | Removes the Marketing top-level admin menu; keeps Coupons under **WooCommerce** via coupon post-type `show_in_menu`. Does **not** set `woocommerce_admin_disabled`. |
+| **Hooks / filters** | `admin_menu` (999): `remove_menu_page( 'woocommerce-marketing' )`; `woocommerce_register_post_type_shop_coupon` (20): `show_in_menu` → `woocommerce` |
+| **Config keys** | None beyond the module toggle |
+| **Module default** | **off** |
+| **Risks / when NOT to enable** | Staff workflows that use Marketing hub features (campaigns, built-in integrations tied to that screen). WooPayments / Google Listings still need WC Admin — this module only removes the Marketing menu page. |
+| **Source** | Community admin cleanup snippets (Rocksolid-style); WC 11.1+ menu structure |
+
+<a id="plugin-mods-woocommerce-limit-cart-fragments"></a>
+
+#### `plugin_mods.woocommerce.limit_cart_fragments`
+
+| | |
+|--|--|
+| **Class** | `Plugin_Mods\WooCommerce\Limit_Cart_Fragments` |
+| **What it does** | Returns `null` from `woocommerce_get_script_data` for `wc-cart-fragments` outside configured route contexts so the fragment script does not AJAX-refresh the cart on content pages. |
+| **Hooks / filters** | `woocommerce_get_script_data` (10, 2 args) |
+| **Config keys** | `plugin_mods.woocommerce.cart_fragments_allowed_on` — list of contexts: `shop`, `product`, `cart`, `checkout`, `account`, `woocommerce` (default: shop, product, cart, checkout, account) |
+| **Module default** | **off** |
+| **Risks / when NOT to enable** | Header mini-cart on blog/content pages stops live-updating unless those routes are added to `cart_fragments_allowed_on` or the theme does not rely on fragments. Pair with `dequeue_assets_off_shop` keep-list when both are enabled. |
+| **Source** | [Woo cart fragments best practices](https://developer.woocommerce.com/2023/06/16/best-practices-for-the-use-of-the-cart-fragments-api/) |
+
+<a id="plugin-mods-woocommerce-disable-brands-feature"></a>
+
+#### `plugin_mods.woocommerce.disable_brands_feature`
+
+| | |
+|--|--|
+| **Class** | `Plugin_Mods\WooCommerce\Disable_Brands_Feature` |
+| **What it does** | Disables WooCommerce core Brands feature (WC 9.6+) when the site does not use brand taxonomy. |
+| **Hooks / filters** | `woocommerce_feature_brands_enabled` → false; `woocommerce_should_load_brands_styles` → false; `pre_option_wc_feature_woocommerce_brands_enabled` → `no` |
+| **Config keys** | None beyond the module toggle |
+| **Module default** | **off** |
+| **Risks / when NOT to enable** | Only enable when brand taxonomy is unused. If brands were previously public or URLs changed when switching from a brands plugin, **flush permalinks** after enabling. Sites actively using core Brands should leave this off. |
+| **Source** | [WC Brands 9.6 update](https://developer.woocommerce.com/2025/01/17/enabling-brands-update-for-woocommerce-9-6/) |
+
+<a id="plugin-mods-gravity-forms"></a>
+
+### Gravity Forms
+
+| Module ID | Class | Behavior | Default |
+|-----------|-------|----------|---------|
+| `plugin_mods.gravity_forms.disable_css` | `Plugin_Mods\Gravity_Forms\Disable_Css` | `gform_disable_css` true | off |
+
+**Source:** FZWL theme one-liner pattern; theme supplies form CSS.
 
 **FZWL / shop theme example filter:**
 

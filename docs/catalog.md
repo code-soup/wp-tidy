@@ -47,6 +47,15 @@ All modules default **off**. Details: [extraction-catalog.md — WooCommerce](./
 - `plugin_mods.woocommerce.hide_paid_shipping_when_free` — checkout: hide paid rates when free shipping qualifies
   - `plugin_mods.woocommerce.free_shipping_rate_id_contains` (default: `free_shipping`)
   - `plugin_mods.woocommerce.paid_shipping_rate_id_contains[]` (default: `flat_rate`)
+- `plugin_mods.woocommerce.dequeue_assets_off_shop` — dequeue WC CSS/JS off shop/cart/checkout/account (shortcode/block exceptions)
+- `plugin_mods.woocommerce.disable_marketplace_suggestions` — admin marketplace promos off (default **on**)
+- `plugin_mods.woocommerce.trim_admin_marketing_menu` — remove Marketing hub; Coupons under WooCommerce
+- `plugin_mods.woocommerce.limit_cart_fragments` — `wc-cart-fragments` script data only on configured routes
+- `plugin_mods.woocommerce.disable_brands_feature` — disable core Brands (WC 9.6+) when unused
+
+### Gravity Forms
+
+- `plugin_mods.gravity_forms.disable_css` — `gform_disable_css`
 
 ### Generic
 
@@ -55,3 +64,5 @@ All modules default **off**. Details: [extraction-catalog.md — WooCommerce](./
 ## Security, Core, Cleanup, Login
 
 See [extraction-catalog.md](./extraction-catalog.md) groups 1–4.
+
+**New cleanup / core (bloat slice):** `cleanup.dequeue_dashicons_guests`, `cleanup.deregister_wp_embed`, `cleanup.disable_speculation_rules`, `core.classic_widgets` — all default **off** except see WooCommerce marketplace above.
