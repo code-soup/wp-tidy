@@ -44,6 +44,7 @@ final class Config {
 				'security.disable_password_reset'       => true,
 				'core.disable_xmlrpc'                   => true,
 				'core.disable_wp_sitemaps'              => true,
+				'core.disable_random_content_redirect'  => true,
 				'core.enable_svg_upload'                => true,
 				'core.slug_underscores_to_dashes'       => true,
 				'core.jpeg_quality'                     => true,

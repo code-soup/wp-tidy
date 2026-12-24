@@ -18,6 +18,7 @@ use CodeSoup\Wp_Tidy\Cleanup\Disable_Speculation_Rules;
 use CodeSoup\Wp_Tidy\Cleanup\Strip_Print_Styles_Handles;
 use CodeSoup\Wp_Tidy\Contract\Tweak_Interface;
 use CodeSoup\Wp_Tidy\Core\Disable_Core_Sitemaps;
+use CodeSoup\Wp_Tidy\Core\Disable_Random_Content_Redirect;
 use CodeSoup\Wp_Tidy\Core\Disable_Xml_Rpc;
 use CodeSoup\Wp_Tidy\Core\Enable_Svg_Upload;
 use CodeSoup\Wp_Tidy\Core\Jpeg_Quality;
@@ -69,6 +70,7 @@ final class Registry {
 		Disable_Xml_Rpc::class,
 		Classic_Widgets::class,
 		Disable_Core_Sitemaps::class,
+		Disable_Random_Content_Redirect::class,
 		Enable_Svg_Upload::class,
 		Slug_Underscores_To_Dashes::class,
 		Jpeg_Quality::class,

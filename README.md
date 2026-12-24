@@ -89,6 +89,7 @@ All `modules.*` toggles default **on**. Set a key to `false` in `wp_tidy_config`
 |--------|--------------|
 | `core.disable_xmlrpc` | Turn off the legacy XML-RPC endpoint. |
 | `core.disable_wp_sitemaps` | Disable WordPress core XML sitemaps (use an SEO plugin if you need sitemaps). |
+| `core.disable_random_content_redirect` | Disable WordPress 7.2+ `/random/` URLs that redirect to arbitrary site content (on by default for agency sites). |
 | `core.enable_svg_upload` | Allow SVG uploads in the Media Library with basic checks. |
 | `core.slug_underscores_to_dashes` | Use hyphens instead of underscores in auto-generated post slugs. |
 | `core.jpeg_quality` | Apply `core.jpeg_quality` when WordPress saves JPEG images. |

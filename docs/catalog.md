@@ -4,6 +4,8 @@ Single source of truth for every `modules.*` toggle and nested `wp_tidy_config` 
 
 **Defaults:** every `modules.*` entry is **on** unless your theme sets it to `false` via `apply_filters( 'wp_tidy_config', … )`.
 
+**WordPress 7.2 core:** `core.disable_random_content_redirect` turns off the core `/random/` content-discovery redirect (harmless on older WordPress versions).
+
 ---
 
 ## Security
@@ -46,6 +48,7 @@ Single source of truth for every `modules.*` toggle and nested `wp_tidy_config` 
 |--------|--------------|
 | `core.disable_xmlrpc` | XML-RPC is disabled. |
 | `core.disable_wp_sitemaps` | Core `wp_sitemaps` XML sitemaps are turned off. |
+| `core.disable_random_content_redirect` | WordPress 7.2+ `/random/` redirect to random public content is disabled. |
 | `core.enable_svg_upload` | SVG allowed in Media Library with MIME/filetype checks. |
 | `core.slug_underscores_to_dashes` | Auto-generated titles/slugs favor hyphens over underscores. |
 | `core.jpeg_quality` | JPEG save quality follows `core.jpeg_quality`. |
@@ -55,6 +58,7 @@ Single source of truth for every `modules.*` toggle and nested `wp_tidy_config` 
 |--------|---------|-------|-------|
 | `core.disable_xmlrpc` | on | `xmlrpc_enabled`, `wp_xmlrpc_server_class` | Breaks remote publishing/clients that need XML-RPC. |
 | `core.disable_wp_sitemaps` | on | `wp_sitemaps_enabled` | **Turn off** if you rely on core sitemaps without Yoast or similar. |
+| `core.disable_random_content_redirect` | on | `wp_enable_random_content_redirect` | **Turn off** only if the site should expose core random content discovery URLs. |
 | `core.enable_svg_upload` | on | `upload_mimes`, `wp_check_filetype_and_ext`, admin script | SVG upload increases XSS risk if untrusted users can upload — restrict caps. |
 | `core.slug_underscores_to_dashes` | on | `sanitize_title` | May surprise editors used to underscore slugs. |
 | `core.jpeg_quality` | on | `jpeg_quality`, `wp_editor_set_quality` | Lower quality saves space but reduces fidelity. |
