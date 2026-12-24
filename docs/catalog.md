@@ -36,7 +36,7 @@ Full scope, exclusions, and theme notes: **[extraction-catalog.md](./extraction-
 
 ### WooCommerce
 
-All modules default **off**. Details: [extraction-catalog.md § WooCommerce](./extraction-catalog.md#woocommerce).
+All modules default **off**. Details: [extraction-catalog.md — WooCommerce](./extraction-catalog.md#plugin-mods-woocommerce). Full config index: [README](../README.md#complete-wp_tidy_config-reference).
 
 - `plugin_mods.woocommerce.disable_default_styles` — stop bundled WC CSS (`woocommerce_enqueue_styles`)
 - `plugin_mods.woocommerce.remove_single_summary_hooks` — single product: drop sale flash / rating / meta
