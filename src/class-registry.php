@@ -27,6 +27,11 @@ use CodeSoup\Wp_Tidy\Plugin_Mods\Formidable\Dequeue_Front_Styles;
 use CodeSoup\Wp_Tidy\Plugin_Mods\Ninja_Forms\Dequeue_Assets as Ninja_Forms_Dequeue_Assets;
 use CodeSoup\Wp_Tidy\Plugin_Mods\Ninja_Tables\Dequeue_Assets as Ninja_Tables_Dequeue_Assets;
 use CodeSoup\Wp_Tidy\Plugin_Mods\Ninja_Tables\Disable_Default_Styling;
+use CodeSoup\Wp_Tidy\Plugin_Mods\WooCommerce\Disable_Default_Styles;
+use CodeSoup\Wp_Tidy\Plugin_Mods\WooCommerce\Hide_Paid_Shipping_When_Free;
+use CodeSoup\Wp_Tidy\Plugin_Mods\WooCommerce\Remove_Cart_Collaterals;
+use CodeSoup\Wp_Tidy\Plugin_Mods\WooCommerce\Remove_Product_Tabs;
+use CodeSoup\Wp_Tidy\Plugin_Mods\WooCommerce\Remove_Single_Product_Summary_Hooks;
 use CodeSoup\Wp_Tidy\Plugin_Mods\Yoast\Disable_Debug_Markers;
 use CodeSoup\Wp_Tidy\Plugin_Mods\Yoast\Disable_Json_Ld;
 use CodeSoup\Wp_Tidy\Plugin_Mods\Yoast\Hide_Version;
@@ -76,6 +81,11 @@ final class Registry {
 		Ninja_Forms_Dequeue_Assets::class,
 		Dequeue_Plugin_Styles::class,
 		Action_Scheduler_Cleanup::class,
+		Disable_Default_Styles::class,
+		Remove_Single_Product_Summary_Hooks::class,
+		Remove_Product_Tabs::class,
+		Remove_Cart_Collaterals::class,
+		Hide_Paid_Shipping_When_Free::class,
 	);
 
 	public static function register_all( Config $config ): void {

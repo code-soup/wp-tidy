@@ -34,6 +34,20 @@ Full scope, exclusions, and theme notes: **[extraction-catalog.md](./extraction-
   - `plugin_mods.action_scheduler.retention_days` (default: `7`)
   - `plugin_mods.action_scheduler.hook` (default: `wp_tidy_action_scheduler_cleanup`)
 
+### WooCommerce
+
+All modules default **off**. Details: [extraction-catalog.md — WooCommerce](./extraction-catalog.md#plugin-mods-woocommerce). Full config index: [README](../README.md#complete-wp_tidy_config-reference).
+
+- `plugin_mods.woocommerce.disable_default_styles` — stop bundled WC CSS (`woocommerce_enqueue_styles`)
+- `plugin_mods.woocommerce.remove_single_summary_hooks` — single product: drop sale flash / rating / meta
+  - `plugin_mods.woocommerce.single_summary_remove[]`: `sale_flash` \| `rating` \| `meta` (default: all three)
+- `plugin_mods.woocommerce.remove_product_tabs` — unset tab keys on single product
+  - `plugin_mods.woocommerce.product_tabs_remove[]` (default: `reviews`, `shipping`, `additional_information`)
+- `plugin_mods.woocommerce.remove_cart_collaterals` — cart: no cross-sells / default totals collateral
+- `plugin_mods.woocommerce.hide_paid_shipping_when_free` — checkout: hide paid rates when free shipping qualifies
+  - `plugin_mods.woocommerce.free_shipping_rate_id_contains` (default: `free_shipping`)
+  - `plugin_mods.woocommerce.paid_shipping_rate_id_contains[]` (default: `flat_rate`)
+
 ### Generic
 
 - `plugin_mods.dequeue_styles` — `plugin_mods.dequeue_styles.handles[]`

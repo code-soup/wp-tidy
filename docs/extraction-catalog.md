@@ -43,10 +43,12 @@ CodeSoup\Wp_Tidy\
   contract/interface-tweak-interface.php
   security/   core/   cleanup/   login/     # class-*.php per tweak
   plugin-mods/
-    yoast/ formidable/ ninja-tables/ ninja-forms/ action-scheduler/
+    yoast/ formidable/ ninja-tables/ ninja-forms/ action-scheduler/ woocommerce/
 ```
 
 ---
+
+<a id="group-1-security"></a>
 
 ## Group 1 — Security
 
@@ -73,6 +75,8 @@ add_filter( 'wp_tidy_config', function ( array $c ) {
 
 ---
 
+<a id="group-2-core"></a>
+
 ## Group 2 — Core
 
 | Module ID | Class | Behavior | Default |
@@ -84,6 +88,8 @@ add_filter( 'wp_tidy_config', function ( array $c ) {
 | `core.jpeg_quality` | `Core\Jpeg_Quality` | Set JPEG/editor quality | off (`quality` => 100) |
 
 ---
+
+<a id="group-3-cleanup"></a>
 
 ## Group 3 — Cleanup
 
@@ -103,12 +109,16 @@ add_filter( 'wp_tidy_config', function ( array $c ) {
 
 ---
 
+<a id="group-4-login"></a>
+
 ## Group 4 — Login
 
 | Module ID | Class | Behavior | Default |
 |-----------|-------|----------|---------|
 | `login.remove_footer_links` | `Login\Remove_Footer_Links` | Privacy, lost password, back-to-blog, separators | on |
 | `login.custom_logo` | `Login\Custom_Logo_From_File` | Only registers if `login.logo_path` is non-empty | off |
+
+<a id="login-logo-config"></a>
 
 ### Login logo config (replaces theme L-01)
 
@@ -130,9 +140,13 @@ SVG logos are inlined (same approach as theme); raster formats use data URI wher
 
 ---
 
+<a id="group-5-plugin-mods"></a>
+
 ## Group 5 — Plugin mods (`Plugin_Mods\`)
 
 Third-party cleanups live under `src/plugin-mods/`, not in core Security/Cleanup.
+
+<a id="plugin-mods-yoast"></a>
 
 ### Yoast SEO
 
@@ -144,15 +158,23 @@ Third-party cleanups live under `src/plugin-mods/`, not in core Security/Cleanup
 
 **Theme-only:** sitemap `public.com` host, canonical/OG URL rewrites, custom learn sitemaps (`seo-analysis.php`).
 
+<a id="plugin-mods-formidable"></a>
+
 ### Formidable Forms
 
 | Module ID | Class | Behavior | Default |
 |-----------|-------|----------|---------|
 | `plugin_mods.formidable.dequeue_front_styles` | `Plugin_Mods\Formidable\Dequeue_Front_Styles` | Dequeue default `formidable` CSS (and other `style_handles`) | off |
 
-Config: `plugin_mods.formidable.dequeue_mode` = `always` \| `when_no_form_on_page`; `dequeue_priority` (theme used `1001`).
+| Config key | Default |
+|------------|---------|
+| `plugin_mods.formidable.style_handles` | `formidable` |
+| `plugin_mods.formidable.dequeue_priority` | `1001` |
+| `plugin_mods.formidable.dequeue_mode` | `always` (`always` \| `when_no_form_on_page`) |
 
 **Theme-only:** `public-urls.php`, Braze waitlist, ACF form picker SQL.
+
+<a id="plugin-mods-ninja-tables"></a>
 
 ### Ninja Tables
 
@@ -161,13 +183,26 @@ Config: `plugin_mods.formidable.dequeue_mode` = `always` \| `when_no_form_on_pag
 | `plugin_mods.ninja_tables.dequeue_assets` | `Plugin_Mods\Ninja_Tables\Dequeue_Assets` | Dequeue/deregister Footable + builder styles | off |
 | `plugin_mods.ninja_tables.disable_default_styling` | `Plugin_Mods\Ninja_Tables\Disable_Default_Styling` | Clear `default_styling_library` / `default_table_style` | off |
 
+| Config key | Default |
+|------------|---------|
+| `plugin_mods.ninja_tables.style_handles` | `footable_styles-css`, `ninja_table_builder_style-css` |
+| `plugin_mods.ninja_tables.dequeue_priority` | `100` |
+
+<a id="plugin-mods-ninja-forms"></a>
+
 ### Ninja Forms
 
 | Module ID | Class | Behavior | Default |
 |-----------|-------|----------|---------|
 | `plugin_mods.ninja_forms.dequeue_assets` | `Plugin_Mods\Ninja_Forms\Dequeue_Assets` | Dequeue configured style/script handles | off |
 
-Set handles per site, e.g. `display-structure`, `nf-display` in `plugin_mods.ninja_forms.style_handles`.
+| Config key | Default |
+|------------|---------|
+| `plugin_mods.ninja_forms.style_handles` | `[]` (set per site, e.g. `display-structure`, `nf-display`) |
+| `plugin_mods.ninja_forms.script_handles` | `[]` |
+| `plugin_mods.ninja_forms.dequeue_priority` | `100` |
+
+<a id="plugin-mods-action-scheduler"></a>
 
 ### Action Scheduler
 
@@ -184,11 +219,123 @@ Ported from HelloPublic `class-action-scheduler-cleanup.php`. **Theme-only:** `A
 
 When switching from theme hook `hp_action_scheduler_cleanup`, unschedule the old action once so two jobs do not run.
 
+<a id="plugin-mods-woocommerce"></a>
+
+### WooCommerce
+
+Generic storefront UI clutter only. Ported from FZWL `includes/plugin-mods/woocommerce/` where noted; **not** HUB3, checkout fields, PDF invoices, payment rules, variations, or availability copy — those stay in the theme.
+
+**Related (not WooCommerce plugin mods):** dequeue `wc-blocks-style` via `cleanup.dequeue_block_styles` (same overlap as HelloPublic `Theme_Cleanup`).
+
+All five modules default **off** (`modules[…]` toggle `false`) so themes opt in explicitly.
+
+<a id="plugin-mods-woocommerce-disable-default-styles"></a>
+
+#### `plugin_mods.woocommerce.disable_default_styles`
+
+| | |
+|--|--|
+| **Class** | `Plugin_Mods\WooCommerce\Disable_Default_Styles` |
+| **What it does** | Stops WooCommerce from registering its bundled storefront CSS (general, layout, smallscreen, etc.) so the theme supplies styles. |
+| **Hooks / filters** | `woocommerce_enqueue_styles` → empty array (`__return_empty_array`) |
+| **Config keys** | None beyond the module toggle |
+| **Module default** | **off** |
+| **Risks / when NOT to enable** | Product, cart, checkout, and account pages will look unstyled unless the theme (or another layer) replaces WC CSS. Do not enable on sites that rely on default WooCommerce styling or block-checkout-only setups without equivalent rules. |
+| **Source** | FZWL `shop/class-general-settings.php` — `register_hooks()` filter on `woocommerce_enqueue_styles` |
+
+<a id="plugin-mods-woocommerce-remove-single-summary-hooks"></a>
+
+#### `plugin_mods.woocommerce.remove_single_summary_hooks`
+
+| | |
+|--|--|
+| **Class** | `Plugin_Mods\WooCommerce\Remove_Single_Product_Summary_Hooks` |
+| **What it does** | On single product pages, removes selected default template callbacks (sale badge, star rating, SKU/categories meta) so the theme can render its own layout. |
+| **Hooks / filters** | `wp` (priority 20): `remove_action()` on `woocommerce_before_single_product_summary` / `woocommerce_single_product_summary` when `is_product()` |
+| **Config keys** | `plugin_mods.woocommerce.single_summary_remove` — list of piece IDs: `sale_flash`, `rating`, `meta` (default: all three) |
+| **Module default** | **off** |
+| **Risks / when NOT to enable** | Hides core WC elements visitors may expect (reviews link via meta, sale badge, ratings). Only enable when the theme reimplements those elements or deliberately omits them. Invalid piece IDs in the list are ignored. |
+| **Source** | FZWL `product/class-product-display.php` — `remove_default_actions()` |
+
+Piece → callback map (for config values):
+
+| Piece ID | Hook | Callback | Priority |
+|----------|------|----------|----------|
+| `sale_flash` | `woocommerce_before_single_product_summary` | `woocommerce_show_product_sale_flash` | 10 |
+| `rating` | `woocommerce_single_product_summary` | `woocommerce_template_single_rating` | 10 |
+| `meta` | `woocommerce_single_product_summary` | `woocommerce_template_single_meta` | 40 |
+
+<a id="plugin-mods-woocommerce-remove-product-tabs"></a>
+
+#### `plugin_mods.woocommerce.remove_product_tabs`
+
+| | |
+|--|--|
+| **Class** | `Plugin_Mods\WooCommerce\Remove_Product_Tabs` |
+| **What it does** | Removes selected tabs from the single-product tabbed area (description remains unless its key is listed). |
+| **Hooks / filters** | `woocommerce_product_tabs` (priority 98) — `unset()` configured tab keys |
+| **Config keys** | `plugin_mods.woocommerce.product_tabs_remove` — tab array keys (default: `reviews`, `shipping`, `additional_information`) |
+| **Module default** | **off** |
+| **Risks / when NOT to enable** | Drops reviews, shipping info, or attributes for all products. Custom tabs added by other plugins use their own keys — only listed keys are removed. Sites that depend on core reviews or attribute tables should not enable without theme replacements. |
+| **Source** | FZWL `product/class-product-display.php` — `customize_product_tabs()` |
+
+<a id="plugin-mods-woocommerce-remove-cart-collaterals"></a>
+
+#### `plugin_mods.woocommerce.remove_cart_collaterals`
+
+| | |
+|--|--|
+| **Class** | `Plugin_Mods\WooCommerce\Remove_Cart_Collaterals` |
+| **What it does** | On the cart page, unhooks cross-sells and the default cart totals block from `woocommerce_cart_collaterals` (for custom cart templates that render totals elsewhere). |
+| **Hooks / filters** | `wp` (priority 20) when `is_cart()`: `remove_action( 'woocommerce_cart_collaterals', … )` for `woocommerce_cross_sell_display` (10) and `woocommerce_cart_totals` (10) |
+| **Config keys** | None beyond the module toggle |
+| **Module default** | **off** |
+| **Risks / when NOT to enable** | Default cart templates lose sidebar cross-sells and the standard totals markup unless the theme outputs equivalents. Do not enable on stock WooCommerce cart layouts. |
+| **Source** | FZWL `shop/class-general-settings.php` — `remove_cart_collaterals()` |
+
+<a id="plugin-mods-woocommerce-hide-paid-shipping-when-free"></a>
+
+#### `plugin_mods.woocommerce.hide_paid_shipping_when_free`
+
+| | |
+|--|--|
+| **Class** | `Plugin_Mods\WooCommerce\Hide_Paid_Shipping_When_Free` |
+| **What it does** | At checkout, when any shipping rate ID contains the configured free-shipping substring, removes rates whose IDs match any configured paid substring (default: hide `flat_rate` when `free_shipping` is available). |
+| **Hooks / filters** | `woocommerce_package_rates` (priority 10, 2 args) |
+| **Config keys** | `plugin_mods.woocommerce.free_shipping_rate_id_contains` (default: `free_shipping`); `plugin_mods.woocommerce.paid_shipping_rate_id_contains[]` (default: `flat_rate`) — substring match on rate array keys, not labels |
+| **Module default** | **off** |
+| **Risks / when NOT to enable** | Customers cannot pick paid shipping when free shipping qualifies, including local pickup or express if their rate IDs match `paid_shipping_rate_id_contains`. Tune substrings per zone/method naming. Multiple paid methods matching the list are all removed. Does not affect admin or non-checkout contexts. |
+| **Source** | FZWL `shop/class-shipping-rules.php` — `hide_shipping_when_free_available()` |
+
+**FZWL / shop theme example filter:**
+
+```php
+add_filter( 'wp_tidy_config', function ( array $c ) {
+	$c['modules']['plugin_mods.woocommerce.disable_default_styles']      = true;
+	$c['modules']['plugin_mods.woocommerce.remove_single_summary_hooks'] = true;
+	$c['modules']['plugin_mods.woocommerce.remove_product_tabs']         = true;
+	$c['modules']['plugin_mods.woocommerce.remove_cart_collaterals']     = true;
+	$c['modules']['plugin_mods.woocommerce.hide_paid_shipping_when_free'] = true;
+	// Optional overrides (defaults match FZWL ProductDisplay / ShippingRules):
+	// $c['plugin_mods']['woocommerce']['single_summary_remove'] = array( 'sale_flash', 'rating', 'meta' );
+	// $c['plugin_mods']['woocommerce']['product_tabs_remove']   = array( 'reviews', 'shipping', 'additional_information' );
+	// $c['plugin_mods']['woocommerce']['paid_shipping_rate_id_contains'] = array( 'flat_rate' );
+	return $c;
+} );
+```
+
+<a id="plugin-mods-dequeue-styles"></a>
+
 ### Generic plugin dequeues
 
 | Module ID | Class | Behavior | Default |
 |-----------|-------|----------|---------|
 | `plugin_mods.dequeue_styles` | `Plugin_Mods\Dequeue_Plugin_Styles` | Arbitrary `wp_dequeue_style` handles | off |
+
+| Config key | Default |
+|------------|---------|
+| `plugin_mods.dequeue_styles.handles` | `[]` |
+| `plugin_mods.dequeue_styles.priority` | `100` |
 
 **HelloPublic example filter:**
 
@@ -221,11 +368,14 @@ add_filter( 'wp_tidy_config', function ( array $c ) {
 
 ---
 
+<a id="consumer-adoption-checklist-themesite"></a>
+
 ## Consumer adoption checklist (theme / site)
 
 - [ ] `composer require code-soup/wp-tidy`
 - [ ] `\CodeSoup\Wp_Tidy\Plugin::init()` from `functions.php` or `includes/index.php`
-- [ ] `wp_tidy_config` filter: enable modules, `login.logo_path`, `plugin_mods.*`, optional REST extra route
+- [ ] Register `wp_tidy_config` **before** `Plugin::init()` — see [README: Overriding defaults](../README.md#overriding-defaults) and [Complete config reference](../README.md#complete-wp_tidy_config-reference)
+- [ ] Enable modules and set nested keys (`login.logo_path`, `plugin_mods.*`, `security.rest_discovery_extra_routes`, etc.) via the filter; do not edit vendor defaults
 - [ ] **When you ask:** dedupe theme by removing overlaps from security/cleanup/core/login/AS classes (not before)
 - [ ] Keep theme-only behavior for CL-08, C-01, C-07, CL-09, CL-12, branding, Yoast URL fixes, Formidable Braze, etc.
 
