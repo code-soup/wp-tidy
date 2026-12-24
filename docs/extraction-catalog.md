@@ -43,7 +43,7 @@ CodeSoup\Wp_Tidy\
   contract/interface-tweak-interface.php
   security/   core/   cleanup/   login/     # class-*.php per tweak
   plugin-mods/
-    yoast/ formidable/ ninja-tables/ ninja-forms/ action-scheduler/
+    yoast/ formidable/ ninja-tables/ ninja-forms/ action-scheduler/ woocommerce/
 ```
 
 ---
@@ -183,6 +183,99 @@ Set handles per site, e.g. `display-structure`, `nf-display` in `plugin_mods.nin
 Ported from HelloPublic `class-action-scheduler-cleanup.php`. **Theme-only:** `Action_Scheduler_Logger`, AS admin menu filter, vendored AS bootstrap path.
 
 When switching from theme hook `hp_action_scheduler_cleanup`, unschedule the old action once so two jobs do not run.
+
+### WooCommerce
+
+Generic storefront UI clutter only. Ported from FZWL `includes/plugin-mods/woocommerce/` where noted; **not** HUB3, checkout fields, PDF invoices, payment rules, variations, or availability copy — those stay in the theme.
+
+**Related (not WooCommerce plugin mods):** dequeue `wc-blocks-style` via `cleanup.dequeue_block_styles` (same overlap as HelloPublic `Theme_Cleanup`).
+
+All five modules default **off** (`modules[…]` toggle `false`) so themes opt in explicitly.
+
+#### `plugin_mods.woocommerce.disable_default_styles`
+
+| | |
+|--|--|
+| **Class** | `Plugin_Mods\WooCommerce\Disable_Default_Styles` |
+| **What it does** | Stops WooCommerce from registering its bundled storefront CSS (general, layout, smallscreen, etc.) so the theme supplies styles. |
+| **Hooks / filters** | `woocommerce_enqueue_styles` → empty array (`__return_empty_array`) |
+| **Config keys** | None beyond the module toggle |
+| **Module default** | **off** |
+| **Risks / when NOT to enable** | Product, cart, checkout, and account pages will look unstyled unless the theme (or another layer) replaces WC CSS. Do not enable on sites that rely on default WooCommerce styling or block-checkout-only setups without equivalent rules. |
+| **Source** | FZWL `shop/class-general-settings.php` — `register_hooks()` filter on `woocommerce_enqueue_styles` |
+
+#### `plugin_mods.woocommerce.remove_single_summary_hooks`
+
+| | |
+|--|--|
+| **Class** | `Plugin_Mods\WooCommerce\Remove_Single_Product_Summary_Hooks` |
+| **What it does** | On single product pages, removes selected default template callbacks (sale badge, star rating, SKU/categories meta) so the theme can render its own layout. |
+| **Hooks / filters** | `wp` (priority 20): `remove_action()` on `woocommerce_before_single_product_summary` / `woocommerce_single_product_summary` when `is_product()` |
+| **Config keys** | `plugin_mods.woocommerce.single_summary_remove` — list of piece IDs: `sale_flash`, `rating`, `meta` (default: all three) |
+| **Module default** | **off** |
+| **Risks / when NOT to enable** | Hides core WC elements visitors may expect (reviews link via meta, sale badge, ratings). Only enable when the theme reimplements those elements or deliberately omits them. Invalid piece IDs in the list are ignored. |
+| **Source** | FZWL `product/class-product-display.php` — `remove_default_actions()` |
+
+Piece → callback map (for config values):
+
+| Piece ID | Hook | Callback | Priority |
+|----------|------|----------|----------|
+| `sale_flash` | `woocommerce_before_single_product_summary` | `woocommerce_show_product_sale_flash` | 10 |
+| `rating` | `woocommerce_single_product_summary` | `woocommerce_template_single_rating` | 10 |
+| `meta` | `woocommerce_single_product_summary` | `woocommerce_template_single_meta` | 40 |
+
+#### `plugin_mods.woocommerce.remove_product_tabs`
+
+| | |
+|--|--|
+| **Class** | `Plugin_Mods\WooCommerce\Remove_Product_Tabs` |
+| **What it does** | Removes selected tabs from the single-product tabbed area (description remains unless its key is listed). |
+| **Hooks / filters** | `woocommerce_product_tabs` (priority 98) — `unset()` configured tab keys |
+| **Config keys** | `plugin_mods.woocommerce.product_tabs_remove` — tab array keys (default: `reviews`, `shipping`, `additional_information`) |
+| **Module default** | **off** |
+| **Risks / when NOT to enable** | Drops reviews, shipping info, or attributes for all products. Custom tabs added by other plugins use their own keys — only listed keys are removed. Sites that depend on core reviews or attribute tables should not enable without theme replacements. |
+| **Source** | FZWL `product/class-product-display.php` — `customize_product_tabs()` |
+
+#### `plugin_mods.woocommerce.remove_cart_collaterals`
+
+| | |
+|--|--|
+| **Class** | `Plugin_Mods\WooCommerce\Remove_Cart_Collaterals` |
+| **What it does** | On the cart page, unhooks cross-sells and the default cart totals block from `woocommerce_cart_collaterals` (for custom cart templates that render totals elsewhere). |
+| **Hooks / filters** | `wp` (priority 20) when `is_cart()`: `remove_action( 'woocommerce_cart_collaterals', … )` for `woocommerce_cross_sell_display` (10) and `woocommerce_cart_totals` (10) |
+| **Config keys** | None beyond the module toggle |
+| **Module default** | **off** |
+| **Risks / when NOT to enable** | Default cart templates lose sidebar cross-sells and the standard totals markup unless the theme outputs equivalents. Do not enable on stock WooCommerce cart layouts. |
+| **Source** | FZWL `shop/class-general-settings.php` — `remove_cart_collaterals()` |
+
+#### `plugin_mods.woocommerce.hide_paid_shipping_when_free`
+
+| | |
+|--|--|
+| **Class** | `Plugin_Mods\WooCommerce\Hide_Paid_Shipping_When_Free` |
+| **What it does** | At checkout, when any shipping rate ID contains the configured free-shipping substring, removes rates whose IDs match any configured paid substring (default: hide `flat_rate` when `free_shipping` is available). |
+| **Hooks / filters** | `woocommerce_package_rates` (priority 10, 2 args) |
+| **Config keys** | `plugin_mods.woocommerce.free_shipping_rate_id_contains` (default: `free_shipping`); `plugin_mods.woocommerce.paid_shipping_rate_id_contains[]` (default: `flat_rate`) — substring match on rate array keys, not labels |
+| **Module default** | **off** |
+| **Risks / when NOT to enable** | Customers cannot pick paid shipping when free shipping qualifies, including local pickup or express if their rate IDs match `paid_shipping_rate_id_contains`. Tune substrings per zone/method naming. Multiple paid methods matching the list are all removed. Does not affect admin or non-checkout contexts. |
+| **Source** | FZWL `shop/class-shipping-rules.php` — `hide_shipping_when_free_available()` |
+
+**FZWL / shop theme example filter:**
+
+```php
+add_filter( 'wp_tidy_config', function ( array $c ) {
+	$c['modules']['plugin_mods.woocommerce.disable_default_styles']      = true;
+	$c['modules']['plugin_mods.woocommerce.remove_single_summary_hooks'] = true;
+	$c['modules']['plugin_mods.woocommerce.remove_product_tabs']         = true;
+	$c['modules']['plugin_mods.woocommerce.remove_cart_collaterals']     = true;
+	$c['modules']['plugin_mods.woocommerce.hide_paid_shipping_when_free'] = true;
+	// Optional overrides (defaults match FZWL ProductDisplay / ShippingRules):
+	// $c['plugin_mods']['woocommerce']['single_summary_remove'] = array( 'sale_flash', 'rating', 'meta' );
+	// $c['plugin_mods']['woocommerce']['product_tabs_remove']   = array( 'reviews', 'shipping', 'additional_information' );
+	// $c['plugin_mods']['woocommerce']['paid_shipping_rate_id_contains'] = array( 'flat_rate' );
+	return $c;
+} );
+```
 
 ### Generic plugin dequeues
 

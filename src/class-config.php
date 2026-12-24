@@ -67,6 +67,11 @@ final class Config {
 				'plugin_mods.ninja_forms.dequeue_assets'       => false,
 				'plugin_mods.dequeue_styles'                   => false,
 				'plugin_mods.action_scheduler.cleanup'         => false,
+				'plugin_mods.woocommerce.disable_default_styles'      => false,
+				'plugin_mods.woocommerce.remove_single_summary_hooks' => false,
+				'plugin_mods.woocommerce.remove_product_tabs'         => false,
+				'plugin_mods.woocommerce.remove_cart_collaterals'     => false,
+				'plugin_mods.woocommerce.hide_paid_shipping_when_free' => false,
 			),
 			'security'      => array(
 				'rest_discovery_extra_routes' => array(),
@@ -114,6 +119,12 @@ final class Config {
 				'action_scheduler' => array(
 					'retention_days' => 7,
 					'hook'           => 'wp_tidy_action_scheduler_cleanup',
+				),
+				'woocommerce'      => array(
+					'single_summary_remove'            => array( 'sale_flash', 'rating', 'meta' ),
+					'product_tabs_remove'              => array( 'reviews', 'shipping', 'additional_information' ),
+					'free_shipping_rate_id_contains'   => 'free_shipping',
+					'paid_shipping_rate_id_contains'   => array( 'flat_rate' ),
 				),
 			),
 		);

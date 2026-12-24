@@ -4,7 +4,7 @@ Small, opt-in WordPress tweaks (security, core, cleanup, login, plugin mods). On
 
 Follows **WordPress file/class naming** (`class-block-author-enumeration.php`, `Block_Author_Enumeration`). Namespace root: `CodeSoup\Wp_Tidy\`. Autoload: Composer **classmap** on `src/`.
 
-Plugin cleanups live under `src/plugin-mods/` — see `docs/catalog.md`.
+Plugin cleanups (Yoast, Formidable, Ninja Tables/Forms, Action Scheduler, **WooCommerce**, generic dequeues) live under `src/plugin-mods/` — see `docs/catalog.md`.
 
 ## Install
 
