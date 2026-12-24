@@ -1,5 +1,4 @@
 # wp-tidy
-<<<<<<< HEAD
 
 Small, opt-in WordPress tweaks (security, core, cleanup, login, plugin mods). One class per tweak; enable via `apply_filters( 'wp_tidy_config', … )`.
 
@@ -47,5 +46,3 @@ See [`docs/extraction-catalog.md`](docs/extraction-catalog.md) (full scope) and 
 ## License
 
 MIT
-=======
->>>>>>> 69722e6062642d73b8a12a149cec33a4599c3ca9
