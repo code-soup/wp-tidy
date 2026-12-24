@@ -151,6 +151,7 @@ Top-level keys: `modules`, `security`, `core`, `login`, `cleanup`, `plugin_mods`
 | `modules['core.enable_svg_upload']` | `false` | [Group 2 — Core](./docs/extraction-catalog.md#group-2-core) |
 | `modules['core.slug_underscores_to_dashes']` | `true` | [Group 2 — Core](./docs/extraction-catalog.md#group-2-core) |
 | `modules['core.jpeg_quality']` | `false` | [Group 2 — Core](./docs/extraction-catalog.md#group-2-core) |
+| `modules['core.classic_widgets']` | `false` | [Group 2 — Core](./docs/extraction-catalog.md#group-2-core) |
 
 #### Cleanup
 
@@ -165,6 +166,9 @@ Top-level keys: `modules`, `security`, `core`, `login`, `cleanup`, `plugin_mods`
 | `modules['cleanup.remove_rel_canonical']` | `false` | [Group 3 — Cleanup](./docs/extraction-catalog.md#group-3-cleanup) |
 | `modules['cleanup.disable_oembed_routes']` | `true` | [Group 3 — Cleanup](./docs/extraction-catalog.md#group-3-cleanup) |
 | `modules['cleanup.print_styles_strip']` | `false` | [Group 3 — Cleanup](./docs/extraction-catalog.md#group-3-cleanup) |
+| `modules['cleanup.dequeue_dashicons_guests']` | `false` | [Group 3 — Cleanup](./docs/extraction-catalog.md#group-3-cleanup) |
+| `modules['cleanup.deregister_wp_embed']` | `false` | [Group 3 — Cleanup](./docs/extraction-catalog.md#group-3-cleanup) |
+| `modules['cleanup.disable_speculation_rules']` | `false` | [Group 3 — Cleanup](./docs/extraction-catalog.md#group-3-cleanup) |
 
 #### Login
 
@@ -215,6 +219,17 @@ Top-level keys: `modules`, `security`, `core`, `login`, `cleanup`, `plugin_mods`
 | `modules['plugin_mods.woocommerce.remove_product_tabs']` | `false` | [remove_product_tabs](./docs/extraction-catalog.md#plugin-mods-woocommerce-remove-product-tabs) |
 | `modules['plugin_mods.woocommerce.remove_cart_collaterals']` | `false` | [remove_cart_collaterals](./docs/extraction-catalog.md#plugin-mods-woocommerce-remove-cart-collaterals) |
 | `modules['plugin_mods.woocommerce.hide_paid_shipping_when_free']` | `false` | [hide_paid_shipping_when_free](./docs/extraction-catalog.md#plugin-mods-woocommerce-hide-paid-shipping-when-free) |
+| `modules['plugin_mods.woocommerce.dequeue_assets_off_shop']` | `false` | [dequeue_assets_off_shop](./docs/extraction-catalog.md#plugin-mods-woocommerce-dequeue-assets-off-shop) |
+| `modules['plugin_mods.woocommerce.disable_marketplace_suggestions']` | `true` | [disable_marketplace_suggestions](./docs/extraction-catalog.md#plugin-mods-woocommerce-disable-marketplace-suggestions) |
+| `modules['plugin_mods.woocommerce.trim_admin_marketing_menu']` | `false` | [trim_admin_marketing_menu](./docs/extraction-catalog.md#plugin-mods-woocommerce-trim-admin-marketing-menu) |
+| `modules['plugin_mods.woocommerce.limit_cart_fragments']` | `false` | [limit_cart_fragments](./docs/extraction-catalog.md#plugin-mods-woocommerce-limit-cart-fragments) |
+| `modules['plugin_mods.woocommerce.disable_brands_feature']` | `false` | [disable_brands_feature](./docs/extraction-catalog.md#plugin-mods-woocommerce-disable-brands-feature) |
+
+#### Plugin mods — Gravity Forms
+
+| Module key | Default | Docs |
+|------------|---------|------|
+| `modules['plugin_mods.gravity_forms.disable_css']` | `false` | [Gravity Forms](./docs/extraction-catalog.md#plugin-mods-gravity-forms) |
 
 #### Plugin mods — generic dequeue
 
@@ -270,6 +285,16 @@ Top-level keys: `modules`, `security`, `core`, `login`, `cleanup`, `plugin_mods`
 | `plugin_mods['woocommerce']['product_tabs_remove']` | `reviews`, `shipping`, `additional_information` | [remove_product_tabs](./docs/extraction-catalog.md#plugin-mods-woocommerce-remove-product-tabs) |
 | `plugin_mods['woocommerce']['free_shipping_rate_id_contains']` | `free_shipping` | [hide_paid_shipping_when_free](./docs/extraction-catalog.md#plugin-mods-woocommerce-hide-paid-shipping-when-free) |
 | `plugin_mods['woocommerce']['paid_shipping_rate_id_contains']` | `['flat_rate']` | [hide_paid_shipping_when_free](./docs/extraction-catalog.md#plugin-mods-woocommerce-hide-paid-shipping-when-free) |
+| `plugin_mods['woocommerce']['dequeue_off_shop_priority']` | `99` | [dequeue_assets_off_shop](./docs/extraction-catalog.md#plugin-mods-woocommerce-dequeue-assets-off-shop) |
+| `plugin_mods['woocommerce']['dequeue_off_shop_respect_shortcodes']` | `true` | [dequeue_assets_off_shop](./docs/extraction-catalog.md#plugin-mods-woocommerce-dequeue-assets-off-shop) |
+| `plugin_mods['woocommerce']['dequeue_off_shop_respect_blocks']` | `true` | [dequeue_assets_off_shop](./docs/extraction-catalog.md#plugin-mods-woocommerce-dequeue-assets-off-shop) |
+| `plugin_mods['woocommerce']['dequeue_off_shop_block_namespace']` | `woocommerce/` | [dequeue_assets_off_shop](./docs/extraction-catalog.md#plugin-mods-woocommerce-dequeue-assets-off-shop) |
+| `plugin_mods['woocommerce']['dequeue_off_shop_shortcode_tags']` | `[]` (built-in WC list when empty) | [dequeue_assets_off_shop](./docs/extraction-catalog.md#plugin-mods-woocommerce-dequeue-assets-off-shop) |
+| `plugin_mods['woocommerce']['dequeue_off_shop_style_handles']` | `[]` (package defaults when empty) | [dequeue_assets_off_shop](./docs/extraction-catalog.md#plugin-mods-woocommerce-dequeue-assets-off-shop) |
+| `plugin_mods['woocommerce']['dequeue_off_shop_script_handles']` | `[]` (package defaults when empty) | [dequeue_assets_off_shop](./docs/extraction-catalog.md#plugin-mods-woocommerce-dequeue-assets-off-shop) |
+| `plugin_mods['woocommerce']['dequeue_off_shop_keep_cart_fragments']` | `false` | [dequeue_assets_off_shop](./docs/extraction-catalog.md#plugin-mods-woocommerce-dequeue-assets-off-shop) |
+| `plugin_mods['woocommerce']['dequeue_off_shop_keep_script_handles']` | `['wc-cart-fragments']` | [dequeue_assets_off_shop](./docs/extraction-catalog.md#plugin-mods-woocommerce-dequeue-assets-off-shop) |
+| `plugin_mods['woocommerce']['cart_fragments_allowed_on']` | `shop`, `product`, `cart`, `checkout`, `account` | [limit_cart_fragments](./docs/extraction-catalog.md#plugin-mods-woocommerce-limit-cart-fragments) |
 
 ### Example: full default shape
 
@@ -280,6 +305,7 @@ return array(
 		'security.block_author_enumeration' => true,
 		// …every module key from the tables above…
 		'plugin_mods.woocommerce.hide_paid_shipping_when_free' => false,
+		'plugin_mods.woocommerce.disable_marketplace_suggestions' => true,
 	),
 	'security'    => array(
 		'rest_discovery_extra_routes' => array(),
@@ -325,6 +351,16 @@ return array(
 			'product_tabs_remove'            => array( 'reviews', 'shipping', 'additional_information' ),
 			'free_shipping_rate_id_contains' => 'free_shipping',
 			'paid_shipping_rate_id_contains' => array( 'flat_rate' ),
+			'dequeue_off_shop_priority'        => 99,
+			'dequeue_off_shop_respect_shortcodes' => true,
+			'dequeue_off_shop_respect_blocks'    => true,
+			'dequeue_off_shop_block_namespace'   => 'woocommerce/',
+			'dequeue_off_shop_shortcode_tags'    => array(),
+			'dequeue_off_shop_style_handles'     => array(),
+			'dequeue_off_shop_script_handles'    => array(),
+			'dequeue_off_shop_keep_cart_fragments' => false,
+			'dequeue_off_shop_keep_script_handles' => array( 'wc-cart-fragments' ),
+			'cart_fragments_allowed_on'          => array( 'shop', 'product', 'cart', 'checkout', 'account' ),
 		),
 	),
 );
