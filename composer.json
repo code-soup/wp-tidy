@@ -1,0 +1,14 @@
+{
+	"name": "code-soup/wp-tidy",
+	"description": "Composable WordPress cleanup, login, and security tweaks.",
+	"type": "library",
+	"license": "MIT",
+	"require": {
+		"php": "^8.1"
+	},
+	"autoload": {
+		"classmap": [
+			"src/"
+		]
+	}
+}

@@ -1,0 +1,236 @@
+# WP Tidy — package scope & extraction catalog
+
+**Package:** [code-soup/wp-tidy](https://github.com/code-soup/wp-tidy) (`~/www/codesoup/projects/wp-tidy`).  
+**Consumers:** Themes (e.g. HelloPublic) keep **site-specific** behavior; generic tweaks live here.
+
+---
+
+## Package rules
+
+1. **One tweak = one PHP class** under a logical group namespace. **WP naming:** `Word_Class_Name` in `class-word-class-name.php` (Composer classmap on `src/`).
+2. **Config:** `apply_filters( 'wp_tidy_config', $defaults )` — themes/plugins enable/disable modules and pass options.
+3. **No HelloPublic-only behavior** in the package (no `public.com` hosts, no `hp/nmspc/v1`, no Public CPT rewrite lists, no custom redirect tables, no product REST routes).
+4. **Theme code stays** until explicitly requested: wire `wp-tidy` alongside existing `mods-wp` / `mods-plugins`; do **not** delete or gut theme classes as part of package work.
+
+### Explicitly **out of** `wp-tidy`
+
+| Old ID | Reason |
+|--------|--------|
+| **C-01** | Security headers (HSTS, XFO, etc.) — host / infra / per-environment |
+| **C-07** | Custom avatars from theme user meta |
+| **CL-09** | Hide admin bar on front |
+| **CL-12** | `drops` post type editor support (Public CPT) |
+| **L-01** (theme SVG) | Hard-coded theme asset path — replaced by **config `login.logo_path`** (absolute filesystem path) |
+
+### Stays in **HelloPublic theme** only (example)
+
+- `HP_REST_Routes`, service REST, community rate limits tied to product APIs  
+- `URL_Utils` / Yoast `public.com` sitemap host normalization  
+- Formidable `public-urls.php`, how-to-buy redirects, `HP_Redirect`, admin URL filters, `Api_Http` (`hellopublic.com`)  
+- `class-theme-cleanup.php` → **CL-08** rewrite pruning (long Public CPT allowlist), **CL-07** body classes, **CL-09**, **CL-12**  
+- `class-core-modifier.php` → **C-01**, **C-07**, **C-08** lazy images  
+- Embed CSP, fragment cache, template loader, etc.
+
+---
+
+## Logical groups in `wp-tidy`
+
+```
+CodeSoup\Wp_Tidy\
+  class-plugin.php
+  class-config.php
+  class-registry.php
+  contract/interface-tweak-interface.php
+  security/   core/   cleanup/   login/     # class-*.php per tweak
+  plugin-mods/
+    yoast/ formidable/ ninja-tables/ ninja-forms/ action-scheduler/
+```
+
+---
+
+## Group 1 — Security
+
+| Module ID | Class (sketch) | Behavior | Default |
+|-----------|----------------|----------|---------|
+| `security.block_author_enumeration` | `Security\Block_Author_Enumeration` | Logged-out `is_author` → 301 home | on |
+| `security.remove_rest_users` | `Security\Remove_Rest_User_Endpoints` | Hide `/wp/v2/users` for logged-out | on |
+| `security.block_rest_discovery` | `Security\Block_Rest_Route_Discovery` | 404 on `/wp-json/`, `/wp/v2`-style namespace indexes | on |
+| `security.block_rest_discovery_extra` | *(config only)* | Extra full route prefixes to 404, e.g. custom REST namespaces | `[]` |
+| `security.oembed_remove_author` | `Security\Remove_Oembed_Author_Data` | Strip author from oEmbed JSON | on |
+| `security.feed_anonymize_author` | `Security\Anonymize_Feed_Author` | Feed author → site name | on |
+| `security.login_generic_errors` | `Security\Sanitize_Login_Errors` | Uniform login error string | on |
+| `security.disable_user_sitemap` | `Security\Block_User_Sitemap_Provider` | No core users sitemap provider | on |
+| `security.disable_password_reset` | `Security\Disable_Password_Reset` | `allow_password_reset` false | **off** |
+
+**Theme filter example (extra namespace index only — route stays in theme):**
+
+```php
+add_filter( 'wp_tidy_config', function ( array $c ) {
+	$c['security']['rest_discovery_extra_routes'][] = '/hp/nmspc/v1';
+	return $c;
+} );
+```
+
+---
+
+## Group 2 — Core
+
+| Module ID | Class | Behavior | Default |
+|-----------|-------|----------|---------|
+| `core.disable_xmlrpc` | `Core\Disable_Xml_Rpc` | Disable XML-RPC | on |
+| `core.disable_wp_sitemaps` | `Core\Disable_Core_Sitemaps` | `wp_sitemaps_enabled` false | off |
+| `core.enable_svg_upload` | `Core\Enable_Svg_Upload` | MIME + filetype + JS preview fix | off |
+| `core.slug_underscores_to_dashes` | `Core\Slug_Underscores_To_Dashes` | `sanitize_title` dashed context | on |
+| `core.jpeg_quality` | `Core\Jpeg_Quality` | Set JPEG/editor quality | off (`quality` => 100) |
+
+---
+
+## Group 3 — Cleanup
+
+| Module ID | Class | Behavior | Default |
+|-----------|-------|----------|---------|
+| `cleanup.wp_head` | `Cleanup\Remove_Wp_Head_Noise` | generator, RSD, wlwmanifest, shortlink, REST link, adjacent links, etc. | on |
+| `cleanup.disable_emojis` | `Cleanup\Disable_Emojis` | Emoji scripts/styles/TinyMCE | on |
+| `cleanup.dequeue_jquery_logged_out` | `Cleanup\Dequeue_Jquery_Logged_Out` | Dequeue jQuery for guests | off |
+| `cleanup.dequeue_block_styles` | `Cleanup\Dequeue_Block_Library_Styles` | block library / global-styles handles | on |
+| `cleanup.disable_global_styles` | `Cleanup\Disable_Global_Styles` | Global styles + SVG filters hooks | on |
+| `cleanup.disable_feeds` | `Cleanup\Disable_Feeds` | Feeds → 404; strip feed rewrites | off |
+| `cleanup.remove_rel_canonical` | `Cleanup\Remove_Rel_Canonical` | Remove core `rel_canonical` from head | off |
+| `cleanup.disable_oembed_routes` | `Cleanup\Disable_Oembed_Routes` | oEmbed REST route + discovery off | on |
+| `cleanup.print_styles_strip` | `Cleanup\Strip_Print_Styles_Handles` | Remove handles from `print_styles_array` | off (`handles` => []) |
+
+**Not in package:** `cleanup.rewrite_rules` (Public CL-08 list), `cleanup.body_class` (CL-07).
+
+---
+
+## Group 4 — Login
+
+| Module ID | Class | Behavior | Default |
+|-----------|-------|----------|---------|
+| `login.remove_footer_links` | `Login\Remove_Footer_Links` | Privacy, lost password, back-to-blog, separators | on |
+| `login.custom_logo` | `Login\Custom_Logo_From_File` | Only registers if `login.logo_path` is non-empty | off |
+
+### Login logo config (replaces theme L-01)
+
+| Key | Type | Description |
+|-----|------|-------------|
+| `login.logo_path` | string | **Absolute** filesystem path to logo file (SVG, PNG, etc.). Must be readable. |
+| `login.logo_link_url` | string\|null | Logo link href; `null` → `home_url()` |
+| `login.logo_link_title` | string\|null | Logo `title` / accessibility; `null` → site name |
+
+```php
+add_filter( 'wp_tidy_config', function ( array $c ) {
+	$c['login']['logo_path'] = '/var/www/.../public-logo-color.svg';
+	$c['login']['logo_link_url'] = 'https://example.com';
+	return $c;
+} );
+```
+
+SVG logos are inlined (same approach as theme); raster formats use data URI where needed.
+
+---
+
+## Group 5 — Plugin mods (`Plugin_Mods\`)
+
+Third-party cleanups live under `src/plugin-mods/`, not in core Security/Cleanup.
+
+### Yoast SEO
+
+| Module ID | Class | Behavior | Default |
+|-----------|-------|----------|---------|
+| `plugin_mods.yoast.hide_version` | `Plugin_Mods\Yoast\Hide_Version` | `wpseo_hide_version` | off |
+| `plugin_mods.yoast.disable_debug_markers` | `Plugin_Mods\Yoast\Disable_Debug_Markers` | `wpseo_debug_markers` false | off |
+| `plugin_mods.yoast.disable_json_ld` | `Plugin_Mods\Yoast\Disable_Json_Ld` | `wpseo_json_ld_output` false | off |
+
+**Theme-only:** sitemap `public.com` host, canonical/OG URL rewrites, custom learn sitemaps (`seo-analysis.php`).
+
+### Formidable Forms
+
+| Module ID | Class | Behavior | Default |
+|-----------|-------|----------|---------|
+| `plugin_mods.formidable.dequeue_front_styles` | `Plugin_Mods\Formidable\Dequeue_Front_Styles` | Dequeue default `formidable` CSS (and other `style_handles`) | off |
+
+Config: `plugin_mods.formidable.dequeue_mode` = `always` \| `when_no_form_on_page`; `dequeue_priority` (theme used `1001`).
+
+**Theme-only:** `public-urls.php`, Braze waitlist, ACF form picker SQL.
+
+### Ninja Tables
+
+| Module ID | Class | Behavior | Default |
+|-----------|-------|----------|---------|
+| `plugin_mods.ninja_tables.dequeue_assets` | `Plugin_Mods\Ninja_Tables\Dequeue_Assets` | Dequeue/deregister Footable + builder styles | off |
+| `plugin_mods.ninja_tables.disable_default_styling` | `Plugin_Mods\Ninja_Tables\Disable_Default_Styling` | Clear `default_styling_library` / `default_table_style` | off |
+
+### Ninja Forms
+
+| Module ID | Class | Behavior | Default |
+|-----------|-------|----------|---------|
+| `plugin_mods.ninja_forms.dequeue_assets` | `Plugin_Mods\Ninja_Forms\Dequeue_Assets` | Dequeue configured style/script handles | off |
+
+Set handles per site, e.g. `display-structure`, `nf-display` in `plugin_mods.ninja_forms.style_handles`.
+
+### Action Scheduler
+
+| Module ID | Class | Behavior | Default |
+|-----------|-------|----------|---------|
+| `plugin_mods.action_scheduler.cleanup` | `Plugin_Mods\Action_Scheduler\Action_Scheduler_Cleanup` | Daily job: delete complete/failed/canceled actions older than retention; prune orphaned logs/claims | off |
+
+| Config key | Default | Notes |
+|------------|---------|--------|
+| `plugin_mods.action_scheduler.retention_days` | `7` | Match theme `Action_Scheduler_Cleanup::RETENTION_DAYS` |
+| `plugin_mods.action_scheduler.hook` | `wp_tidy_action_scheduler_cleanup` | Recurring AS hook name (`wp-tidy` group) |
+
+Ported from HelloPublic `class-action-scheduler-cleanup.php`. **Theme-only:** `Action_Scheduler_Logger`, AS admin menu filter, vendored AS bootstrap path.
+
+When switching from theme hook `hp_action_scheduler_cleanup`, unschedule the old action once so two jobs do not run.
+
+### Generic plugin dequeues
+
+| Module ID | Class | Behavior | Default |
+|-----------|-------|----------|---------|
+| `plugin_mods.dequeue_styles` | `Plugin_Mods\Dequeue_Plugin_Styles` | Arbitrary `wp_dequeue_style` handles | off |
+
+**HelloPublic example filter:**
+
+```php
+add_filter( 'wp_tidy_config', function ( array $c ) {
+	$c['modules']['plugin_mods.yoast.hide_version']          = true;
+	$c['modules']['plugin_mods.yoast.disable_debug_markers'] = true;
+	$c['modules']['plugin_mods.yoast.disable_json_ld']       = true;
+	$c['modules']['plugin_mods.formidable.dequeue_front_styles'] = true;
+	$c['modules']['plugin_mods.ninja_tables.dequeue_assets'] = true;
+	$c['modules']['plugin_mods.ninja_tables.disable_default_styling'] = true;
+	$c['modules']['plugin_mods.action_scheduler.cleanup']    = true;
+	$c['plugin_mods']['action_scheduler']['retention_days']  = 7;
+	return $c;
+} );
+```
+
+---
+
+## Not planned for `wp-tidy` (track in theme / Jira)
+
+| Item | Note |
+|------|------|
+| WP-61 | `Abstract_REST_API` GET default permission — theme abstract |
+| WP-62 | Formidable ACF SQL — fix in theme or Formidable integration plugin |
+| WP-59 | `getWPErrorMessage` / XSS — JS |
+| WP-57 / WP-64 | Build secrets / CSP infra |
+| WP-48 | Conditional Formidable CSS — `plugin_mods.formidable.dequeue_mode` = `when_no_form_on_page` or per-page handles |
+| Glossary WP-63 | Edge + `sanitize_text_field`; optional future tidy validator |
+
+---
+
+## Consumer adoption checklist (theme / site)
+
+- [ ] `composer require code-soup/wp-tidy`
+- [ ] `\CodeSoup\Wp_Tidy\Plugin::init()` from `functions.php` or `includes/index.php`
+- [ ] `wp_tidy_config` filter: enable modules, `login.logo_path`, `plugin_mods.*`, optional REST extra route
+- [ ] **When you ask:** dedupe theme by removing overlaps from security/cleanup/core/login/AS classes (not before)
+- [ ] Keep theme-only behavior for CL-08, C-01, C-07, CL-09, CL-12, branding, Yoast URL fixes, Formidable Braze, etc.
+
+---
+
+## Implementation
+
+Namespace `CodeSoup\Wp_Tidy\`, Composer classmap `src/`.
